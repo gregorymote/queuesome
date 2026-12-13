@@ -5,6 +5,10 @@ Semantic Versioning once releases resume.
 
 ## Unreleased
 
+### Security
+
+- Update Django, Pillow, certifi, and urllib3 to address published advisories.
+
 ### Changed
 
 - Split direct dependencies into `requirements.in` and fully pinned every
