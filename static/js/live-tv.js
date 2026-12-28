@@ -90,7 +90,7 @@
             index = (index + 1) % slides.length;
         }
         show();
-        if (slides.length > 1) interval = setInterval(show, 6500);
+        if (slides.length > 1) interval = setInterval(show, 12000);
     }
 
     function time(seconds) {

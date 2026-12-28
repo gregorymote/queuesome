@@ -8,11 +8,12 @@
         for (const row of root.querySelectorAll('[data-track]')) {
             const text = row.querySelector('[data-track-text]').textContent.toLowerCase();
             const show = terms.every(term => text.includes(term));
-            row.classList.toggle('d-flex', show);
-            row.hidden = !show;
+            row.toggleAttribute('data-filtered', !show);
+            if (!show) row.querySelector('input[type=radio]').checked = false;
             if (show) matches++;
         }
         root.querySelector('[data-empty]').hidden = matches > 0;
+        root.dispatchEvent(new Event("filtered", {bubbles:true}));
     }
 
     const selector = '[data-song-search] [name=search]';

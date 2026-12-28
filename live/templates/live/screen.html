@@ -3,7 +3,7 @@
 {% elif turn.phase == "playing" %}
   {% include "live/now.html" %}
 {% else %}
-  {% if turn.deadline %}<p data-deadline="{{ turn.deadline|date:'U.u' }}"></p>{% endif %}
+  {% if turn.deadline %}<p class="badge rounded-pill bg-dark px-3 py-2" data-deadline="{{ turn.deadline|date:'U.u' }}"></p>{% endif %}
   {% if member %}
     {% include "live/selection.html" %}
     {% if turn.category %}{% include "live/team_songs.html" %}{% endif %}

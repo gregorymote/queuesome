@@ -190,3 +190,133 @@ class PlaybackTests(PartyFixture, TestCase):
         self.assertEqual(self.turn.phase, 'ready')
         self.assertTrue(self.turn.songs.get().selected)
         self.assertFalse(self.turn.plays.exists())
+
+    def test_unused_code_never_delays_playback_or_appears_in_totals(self):
+        unused = self.event.teams.get(name='')
+        self.assertContains(self.client.get(self.host), 'Unused')
+        self.assertFalse(self.turn.eligible_teams.filter(pk=unused.pk).exists())
+        self.lock_vibe()
+        self.select(self.captain, 'orbit')
+        self.select(self.rival, 'coast')
+        self.control('tick')
+        self.assertEqual(self.turn.plays.count(), 2)
+        self.control('end')
+        self.assertEqual(len(self.client.get(self.host).context['totals']), 2)
+
+    def test_automatic_handoff_shows_next_team_and_previous_results(self):
+        self.lock_vibe()
+        self.select(self.captain, 'coast')
+        self.select(self.rival, 'orbit')
+        Library.objects.create(name='Beach', visible=True)
+        self.control('tick')
+        last = self.turn.plays.last()
+        with patch('django.utils.timezone.now', return_value=last.ends_at):
+            self.control('tick')
+            self.control('tick')
+            self.assertEqual(self.event.rounds.count(), 2)
+            following = self.event.rounds.last()
+            self.assertNotEqual(following.chooser, self.turn.chooser)
+            self.assertEqual(following.phase, 'vibe')
+            page = Client().get(self.tv)
+            self.assertContains(page, following.chooser.name)
+            self.assertContains(page, 'Nominate a vibe on your phone')
+            self.assertContains(page, 'Coast Road')
+            self.assertNotContains(self.client.get(self.host), 'Start round two')
+            chooser = self.captain if following.chooser == self.team else self.rival
+            self.assertContains(chooser.get(self.lobby), 'Your team')
+            self.assertContains(chooser.get(self.lobby), 'Nominate vibe')
+            self.assertContains(chooser.get(self.lobby), 'Beach')
+        with patch('django.utils.timezone.now', return_value=following.deadline):
+            self.turn = following
+            self.control('tick')
+        self.turn.refresh_from_db()
+        with patch('django.utils.timezone.now', return_value=self.turn.deadline):
+            self.control('tick')
+            self.control('tick')
+        self.assertEqual(self.event.rounds.count(), 2)
+        self.assertContains(self.client.get(self.host), 'Finish party')
+
+    def test_empty_round_also_hands_off_to_next_team(self):
+        self.lock_vibe()
+        Library.objects.create(name='Beach', visible=True)
+        self.turn.refresh_from_db()
+        with patch('django.utils.timezone.now', return_value=self.turn.deadline):
+            self.control('tick')
+        self.assertEqual(self.event.rounds.count(), 2)
+        self.assertContains(Client().get(self.tv), 'No songs submitted')
+
+    def test_phone_like_can_be_removed_only_during_playback(self):
+        self.lock_vibe()
+        self.select(self.captain, 'coast')
+        self.select(self.rival, 'orbit')
+        self.control('tick')
+        song = self.turn.plays.first()
+        voter = self.rival if song.track_id == 'coast' else self.captain
+        url = self.lobby + f'like/{song.pk}/'
+        page = voter.get(self.lobby)
+        self.assertContains(page, 'fa-regular fa-thumbs-up')
+        self.assertContains(page, 'play-bar')
+        for _ in range(2):
+            voter.post(url, {'liked': '1'})
+        self.assertEqual(song.likes.count(), 1)
+        self.assertContains(voter.get(self.lobby), 'fa-solid fa-thumbs-up')
+        for _ in range(2):
+            voter.post(url, {'liked': '0'})
+        self.assertFalse(song.likes.exists())
+        self.assertContains(voter.get(self.lobby), 'aria-pressed="false"')
+        voter.post(url, {'liked': '1'})
+        with patch('django.utils.timezone.now', return_value=song.ends_at):
+            self.assertEqual(voter.post(url, {'liked': '0'}).status_code, 403)
+        self.assertEqual(song.likes.count(), 1)
+
+    @patch('live.spotify.stop')
+    @patch('live.spotify.play')
+    def test_last_track_continues_through_handoff_and_next_queue_replaces_it(self, play, stop):
+        self.lock_vibe()
+        self.select(self.captain, 'coast')
+        self.select(self.rival, 'coast')
+        self.event.sample = False
+        self.event.save(update_fields=['sample'])
+        Library.objects.create(name='Beach', visible=True)
+        self.control('tick')
+        last = self.turn.plays.get()
+        with patch('django.utils.timezone.now', return_value=last.ends_at):
+            self.control('tick')
+            stop.assert_not_called()
+            self.turn = self.event.rounds.last()
+            self.assertEqual(self.turn.position, 2)
+            self.control('tick')
+            play.assert_called_once_with(self.event, 'coast')
+            self.turn.phase = 'songs'
+            self.turn.category = 'Beach'
+            self.turn.save()
+            self.turn.songs.create(team=self.team, proposed_by=self.team.members.first(),
+                                   track_id='orbit', title='Orbit', selected=True)
+            self.turn.deadline = last.ends_at
+            self.turn.save()
+            self.control('tick')
+            self.assertEqual(play.call_count, 2)
+            play.assert_called_with(self.event, 'orbit')
+            stop.assert_not_called()
+        with patch('django.utils.timezone.now', return_value=self.turn.plays.get().ends_at):
+            self.control('tick')
+            stop.assert_not_called()
+            self.control('end')
+            stop.assert_called_once_with(self.event, 'orbit')
+
+    @patch('live.spotify.stop')
+    @patch('live.spotify.play')
+    def test_end_during_next_vibe_checks_last_commanded_track(self, play, stop):
+        self.lock_vibe()
+        self.select(self.captain, 'coast')
+        self.select(self.rival, 'coast')
+        Library.objects.create(name='Beach', visible=True)
+        self.event.sample = False
+        self.event.save(update_fields=['sample'])
+        self.control('tick')
+        with patch('django.utils.timezone.now', return_value=self.turn.plays.get().ends_at):
+            self.control('tick')
+            stop.assert_not_called()
+            self.turn = self.event.rounds.last()
+            self.control('end')
+            stop.assert_called_once_with(self.event, 'coast')

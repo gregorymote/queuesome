@@ -7,6 +7,16 @@ Semantic Versioning once releases resume.
 
 ### Added
 
+- Manage Live team codes with private host labels and member counts. Remove
+  unused codes or close and reopen joining without losing team history.
+- Share team-specific lobby QR invites, pick a team emoji and allow one
+  category and song nomination per member per round. Captains confirm picks
+  separately. Show artwork in results and let listeners undo a Like while
+  its voting window is open. Automatically hand off to the next team without
+  pausing Spotify between rounds.
+- Show a QR code from team management. Page through vibe cards and song
+  results on phones, preview a proposal and switch between picks and totals.
+
 - Add name-only Live setup, a session-owned host page and a read-only TV
   display at `/live/`. Enable with `QUEUESOME_LIVE_ENABLED=true`.
   The feature defaults to off. Migrations create Live-only tables.

@@ -1,2 +1,7 @@
 {% extends "base.html" %}
 {% block guided_tour %}{% endblock %}
+{% block local_js %}
+  {% load static %}
+  <style>{% include "category_styles.html" %}{% include "playback_styles.html" %}</style>
+  <link rel="stylesheet" href="{% static 'css/live-teams.css' %}">
+{% endblock %}

@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from . import spotify
+from .models import Play
 from .vibes import current_round, lock_category, offered, start_round
 
 
@@ -56,9 +57,11 @@ def advance(event, turn, action):
     """Caller locks the event. Replayed commands cannot start a second queue."""
     now = timezone.now()
     if action == 'end':
-        current = playing(turn, now)
-        if current and not event.sample:
-            spotify.stop(event, current.track_id)
+        if not event.sample:
+            # The last track can still be audible during selection or results.
+            last = Play.objects.filter(round__event=event, commanded=True).order_by('-starts_at').first()
+            if last:
+                spotify.stop(event, last.track_id)
         event.ended = True
         event.token_info = None
         event.save(update_fields=['ended', 'token_info'])
@@ -91,7 +94,8 @@ def advance(event, turn, action):
             turn.phase = 'results'
             turn.deadline = None
             turn.save(update_fields=['phase', 'deadline'])
-    elif turn.phase == 'results' and action == 'next' and turn.position == 1:
+    # The event lock and turn ID guard against repeated ticks from host tabs.
+    if turn.phase == 'results' and turn.position == 1:
         start_round(event, previous=turn)
 
 
@@ -101,8 +105,6 @@ def sync_device(event, turn, now):
         spotify.play(event, current.track_id)
         current.commanded = True
         current.save(update_fields=['commanded'])
-    elif now >= turn.deadline:
-        spotify.stop(event, turn.plays.last().track_id)
 
 
 def can_like(play, member):
@@ -111,11 +113,14 @@ def can_like(play, member):
     ).exists()
 
 
-def like(event, member, play_id):
+def like(event, member, play_id, liked=True):
     play = playing(current_round(event), timezone.now())
     if event.ended or not play or play.pk != play_id or not can_like(play, member):
         raise PermissionDenied
-    play.likes.add(member)
+    if liked:
+        play.likes.add(member)
+    else:
+        play.likes.remove(member)
 
 
 def results(event):
@@ -143,6 +148,8 @@ def display_state(event, turn, member=None):
     elif turn:
         current = playing(turn, timezone.now())
         context['playing'] = current
+        if member and turn.position > 1 and turn.phase != 'playing':
+            context.update(results(event))
         if current and member:
             context['can_like'] = can_like(current, member)
             context['liked'] = current.likes.filter(pk=member.pk).exists()

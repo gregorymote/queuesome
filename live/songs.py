@@ -56,7 +56,8 @@ def song_context(member, turn):
         return {'waiting': True}
     songs = list(turn.songs.filter(team_id=member.team_id).order_by('pk'))
     selected = next((song for song in songs if song.selected), None)
-    return {'pick': selected, 'songs': [] if selected else songs}
+    own = next((song for song in songs if song.proposed_by_id == member.pk), None)
+    return {'pick': selected, 'songs': [] if selected else songs, 'own_song': own}
 
 
 @transaction.atomic
@@ -70,13 +71,19 @@ def submit_song(member, round_id, action, track_id):
     if songs.filter(selected=True).exists():
         return turn
     if action == 'propose':
+        # The event lock serializes simultaneous requests, including retries
+        # from multiple tabs. Preserve historical rounds with multiple proposals.
+        if songs.filter(proposed_by=member).exists():
+            return turn
         track = resolve_track(member, turn, track_id)
         if not track:
             raise ValidationError('Choose a song from your search results.')
-        songs.get_or_create(
+        if songs.filter(track_id=track.track_id).exists():
+            raise ValidationError('Your team already proposed this song. Choose another.')
+        songs.create(
             round=turn, team_id=member.team_id, track_id=track.track_id,
-            defaults={'title': track.title, 'artist': track.artist, 'proposed_by': member,
-                      'art': track.art, 'duration_ms': track.duration_ms},
+            title=track.title, artist=track.artist, proposed_by=member,
+            art=track.art, duration_ms=track.duration_ms,
         )
     elif action == 'lock' and songs.filter(track_id=track_id).update(selected=True):
         # The host tick owns playback. Finish selection under the event lock.

@@ -1,0 +1,116 @@
+.team-dialog {
+    width: min(92vw, 24rem);
+    margin: auto;
+    padding: 1.25rem;
+    border: 2px solid #211e25;
+    border-radius: 1.25rem;
+    box-shadow: 5px 5px #211e25;
+    text-align: left;
+}
+.team-dialog::backdrop { background: rgba(33, 30, 37, .52); }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px,1fr)); }
+.emoji-grid .btn { padding: .25rem; min-height: 46px; }
+.emoji-grid .btn:hover, .emoji-grid [aria-pressed=true] { background: #ffe680; }
+.pick-card {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem;
+    margin-bottom: .5rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+    border: 2px solid #ddd;
+    border-radius: .85rem;
+}
+.pick-card:has(input) { cursor: pointer; }
+.pick-card input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: #211e25; }
+.pick-card:has(:checked) { background: #ffe680; border-color: #211e25; }
+.pick-card:has(:focus-visible) { outline: 3px solid #1c6ca9; }
+.pick-card[hidden] { display: none; }
+[data-choice]:has(input[type=radio]):not(:has(:checked)) button { opacity: .52; }
+.pick-confirm { position: sticky; bottom: .75rem; margin-bottom: .75rem; }
+.live-track .artwork-square { max-width: min(40vh, 20rem); aspect-ratio: 1; object-fit: contain; }
+.live-track progress { width: 90%; height: .6rem; margin-bottom: 1rem; accent-color: #211e25; }
+.participant:has(.fixed-bottom):not(:has(.previous-round[open])) { padding-bottom: 6rem; }
+.live-track .play-bar { padding-bottom: max(.5rem, env(safe-area-inset-bottom)) !important; }
+.live-track .like[aria-pressed=true] { color: #211e25; background: #ffe680; border-radius: 1rem; }
+.live-track .like { min-width: 4rem; line-height: 1.1; white-space: nowrap; padding-inline: .4rem; }
+.result-art { display: block; width: 48px; height: 48px; object-fit: contain; border-radius: 4px; flex: none; }
+.live-track .fa-thumbs-up::before { content: none !important; }
+.live-track .like[aria-pressed=true] .thumb-fallback { fill: currentColor; }
+
+.participant [hidden], .participant [data-filtered] { display: none !important; }
+.participant [data-pager] {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    margin: .5rem 0;
+}
+.participant [data-choice]:has(input[type=radio]):not(:has(:checked)) button[type=button] { opacity: 1; }
+.participant [data-pager] .btn:disabled { color: #777; }
+.participant .live-vibes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 0 .75rem;
+    gap: .65rem;
+}
+.live-vibes .card1 {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    cursor: pointer;
+    padding: .35rem;
+    margin: 0;
+    min-height: 3.5rem;
+    background: #ff7eb9;
+    box-shadow: 0 3px 5px #0003;
+}
+.live-vibes .card1:nth-child(5n+2) { background: #7afcff; }
+.live-vibes .card1:nth-child(5n+3) { background: #feff9c; }
+.live-vibes .card1:nth-child(5n+4) { background: #ff65a3; }
+.live-vibes .card1:nth-child(5n) { background: #fff740; }
+.live-vibes input { accent-color: #211e25; width: 1rem; height: 1rem; }
+.live-vibes .card1__title { line-height: 1.15; overflow-wrap: anywhere; }
+.live-vibes small { display: none; grid-column: 1 / -1; }
+.live-vibes .card1:has(:checked) { outline: 2px solid; grid-column: 1 / -1; }
+.live-vibes .card1:has(:checked) small { display: block; }
+.live-vibes:has(:checked) .card1:not(:has(:checked)),
+.participant [data-pages][hidden] + [data-pager],
+[data-results]:not(:has(:checked)) .pick-confirm,
+.participant:has(.previous-round[open]) [data-live-state] > :not(details) { display: none; }
+.participant .previous-round summary { text-align: center; padding: .45rem; text-decoration: underline; }
+.participant .previous-round[open] summary span:first-child,
+.participant .previous-round:not([open]) summary span:last-child { display: none; }
+.participant .previous-round summary { list-style: none; }
+.participant .previous-round summary::-webkit-details-marker { display: none; }
+.participant .team-heading h1, .participant-meta small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.participant [data-deadline] { float: right; margin: 0 0 .5rem .5rem; }
+.participant [data-vibes] h2 { text-align: left !important; }
+.participant [data-vibes] form, .participant [data-vibes] p { clear: both; }
+.participant [data-track-preview] img { display: block; margin: auto; }
+.participant [data-track-preview] .artwork-square { max-width: min(32dvh, 15rem); }
+.participant:has([data-track-preview]:not([hidden])) [data-search-help] { display: none; }
+@media (max-height: 700px) {
+    .participant .live-track .artwork-square { max-width: 28dvh; }
+    .participant .pick-card { padding: .45rem; gap: .5rem; }
+    .participant .lobby-user { font-size: 1.125rem; }
+    .participant .live-vibes .card1__title { font-size: .925rem; }
+    .participant .previous-round { margin-top: 0 !important; }
+    .participant .team-heading { margin-bottom: .35rem !important; }
+    .participant .team-heading [data-invite] { padding-inline: .625rem; }
+}
+@media (max-height: 460px) {
+    body:has(.participant) #nav, .participant [data-search-help], .participant:has([data-song-search]) h1 { display: none; }
+}
+.participant [data-choice]:not(:has(:checked)) [data-change-vibe],
+.participant .live-vibes:has(:checked) + [data-pager] { display: none; }
+.participant:has([data-song-search]) h1 { clear: both; }
+.participant:has([data-picker-team]:not([hidden])) [data-picker-message] { margin-bottom: 0; }
+.participant [data-track-text] { overflow-wrap: anywhere; }
+.participant [data-track-preview] .artwork-square { max-height: 26dvh; }
+.participant .pick-confirm { position: static; }

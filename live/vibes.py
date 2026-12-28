@@ -66,7 +66,10 @@ def submit_vibe(member, round_id, action, category):
         raise PermissionDenied
     choice = forms.ModelChoiceField(queryset=offered(turn)).clean(category)
     if action == 'propose':
-        turn.proposals.add(choice)
+        # Keep the existing distinct category pool for the captain and timeout draw.
+        _, created = turn.nominations.get_or_create(member=member, defaults={'category': choice})
+        if created:
+            turn.proposals.add(choice)
     elif action == 'lock' and turn.proposals.filter(pk=choice.pk).exists():
         lock_category(turn, choice)
     else:

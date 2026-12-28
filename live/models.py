@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from utils.emoji import team_emoji
 from utils.encrypted_fields import EncryptedTokenField
 
 
@@ -38,6 +39,9 @@ class Team(models.Model):
     event = models.ForeignKey(Event, related_name='teams', on_delete=models.CASCADE)
     code = models.CharField(max_length=4, unique=True)
     name = models.CharField(max_length=35, blank=True)
+    label = models.CharField(max_length=40, blank=True, db_default='')
+    emoji = models.CharField(max_length=8, default=team_emoji, db_default='🎵')
+    closed = models.BooleanField(default=False, db_default=False)
 
 
 class Member(models.Model):
@@ -53,6 +57,17 @@ class Member(models.Model):
             models.UniqueConstraint(
                 fields=['team'], condition=models.Q(is_captain=True), name='live_one_captain',
             ),
+        ]
+
+
+class Nomination(models.Model):
+    round = models.ForeignKey(Round, related_name='nominations', on_delete=models.CASCADE)
+    member = models.ForeignKey(Member, on_delete=models.CASCADE)
+    category = models.ForeignKey('party.Library', on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['round', 'member'], name='live_one_nomination_per_member'),
         ]
 
 

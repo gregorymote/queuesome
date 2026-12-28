@@ -8,6 +8,7 @@ class PartyForm(forms.ModelForm):
     class Meta:
         model = Event
         fields = ['name']
+        widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
         labels = {'name': 'Party name'}
 
 

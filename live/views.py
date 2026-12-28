@@ -4,6 +4,7 @@ from functools import wraps
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Count
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,10 +13,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from game.forms import searchForm
+from utils.emoji import TEAM_EMOJIS
 from utils.join_codes import save_with_join_code
 from utils.util_party import standard_vibes
 
-from .display import display_context
+from .display import display_context, join_qr
 from .forms import JoinTeamForm, PartyForm, TeamCodeForm
 from .models import Event, Member, Team
 from .songs import audience_context, search_tracks, song_context, song_round, submit_song
@@ -71,14 +73,43 @@ def host(request, event_id):
     if request.method == 'POST':
         if event.ended:
             raise PermissionDenied
-        save_with_join_code(Team(event=event), 'code')
+        label = request.POST.get('label', '').strip()
+        if len(label) > 40:
+            return HttpResponseBadRequest('Use 40 characters or fewer.')
+        save_with_join_code(Team(event=event, label=label), 'code')
         return redirect('live:host', event.pk)
     return render_screen(request, 'host', {
         'event': event,
         **audience_context(event),
+        'teams': event.teams.annotate(size=Count('members')).order_by('pk'),
         'has_vibes': standard_vibes().exists(),
         'tv_url': reverse('live:tv', args=[event.display_id]),
     })
+
+
+@live_only
+@require_POST
+@transaction.atomic
+def manage_team(request, event_id, team_id):
+    event = get_object_or_404(Event.objects.select_for_update(), pk=event_id,
+                              host_id=request.session.get('live_host'), ended=False)
+    team = get_object_or_404(event.teams, pk=team_id)
+    action = request.POST.get('action')
+    if action == 'remove':
+        if team.members.exists():
+            return HttpResponseBadRequest('Team already in use. Close joining instead.', status=409)
+        team.delete()
+    elif action == 'label':
+        team.label = request.POST.get('label', '').strip()
+        if len(team.label) > 40:
+            return HttpResponseBadRequest('Use 40 characters or fewer.')
+        team.save(update_fields=['label'])
+    elif action in ('close', 'open'):
+        team.closed = action == 'close'
+        team.save(update_fields=['closed'])
+    else:
+        return HttpResponseBadRequest()
+    return redirect('live:host', event.pk)
 
 
 @live_only
@@ -113,22 +144,29 @@ def tv(request, display_id):
 @live_only
 @require_http_methods(['GET', 'HEAD', 'POST'])
 def join(request):
-    code_form = TeamCodeForm(request.POST if request.method == 'POST' else None)
+    scan = request.method == 'GET' and 'code' in request.GET
+    data = request.POST if request.method == 'POST' else None
+    if scan:
+        data = {'party_code': request.GET['code']}
+    team_id = request.GET.get('team') if scan else request.POST.get('team_id')
+    code_form = TeamCodeForm(data)
     form = code_form
     team = None
     if code_form.is_valid():
         code = code_form.cleaned_data['party_code'].upper()
-        team = Team.objects.filter(code=code, event__ended=False).first()
+        team = Team.objects.filter(event__ended=False, closed=False, code=code).first()
+        if team and team_id and str(team.pk) != team_id:
+            team = None
         if team is None:
             code_form.add_error('party_code', 'Check your team code.')
-        elif request.POST.get('step') == 'lookup':
+        elif scan or request.POST.get('step') == 'lookup':
             form = JoinTeamForm(team=team, initial={'party_code': code})
         else:
             form = JoinTeamForm(request.POST, team=team)
             if form.is_valid():
                 guest_id = request.session.setdefault('live_guest', str(uuid.uuid4()))
                 try:
-                    member = join_team(guest_id, **form.cleaned_data)
+                    member = join_team(guest_id, team_id=team_id, **form.cleaned_data)
                 except ValidationError as error:
                     form.add_error(None, error)
                 else:
@@ -143,6 +181,22 @@ def get_member(request, event_id):
     )
 
 
+def invite_context(request, team):
+    url = reverse('live:join', query={'code': team.code, 'team': team.pk})
+    invite_url = request.build_absolute_uri(url)
+    return {'invite_url': invite_url, 'team_qr': join_qr(invite_url)}
+
+
+@live_only
+@require_safe
+def team_invite(request, event_id, team_id):
+    team = get_object_or_404(
+        Team, pk=team_id, event_id=event_id, closed=False, event__ended=False,
+        event__host_id=request.session.get('live_host'),
+    )
+    return render(request, 'live/host_invite.html', {'team': team, **invite_context(request, team)})
+
+
 @live_only
 @require_safe
 def lobby(request, event_id):
@@ -151,10 +205,27 @@ def lobby(request, event_id):
     context = {'member': member, **display_state(member.event, turn, member)}
     if turn and turn.phase in ('songs', 'ready') and not member.event.ended:
         context.update(song_context(member, turn))
-    elif turn and turn.chooser_id == member.team_id:
+    elif turn and turn.phase == 'vibe' and not member.event.ended and turn.chooser_id == member.team_id:
+        context['nomination'] = turn.nominations.filter(member=member).select_related('category').first()
         context['choices'] = offered(turn)
         context['proposals'] = turn.proposals.order_by('pk')
+    if not request.headers.get('X-Live-State') and not member.event.ended:
+        context['emojis'] = TEAM_EMOJIS
+        if not member.team.closed:
+            context.update(invite_context(request, member.team))
     return render_screen(request, 'lobby', context)
+
+
+@live_only
+@require_POST
+def emoji(request, event_id):
+    member = get_member(request, event_id)
+    icon = request.POST.get('emoji')
+    if icon not in TEAM_EMOJIS:
+        return HttpResponseBadRequest('Choose a team emoji.')
+    if not Team.objects.filter(pk=member.team_id, event__ended=False).update(emoji=icon):
+        raise PermissionDenied
+    return redirect('live:lobby', event_id)
 
 
 @live_only
@@ -177,6 +248,8 @@ def songs(request, event_id, round_id):
         try:
             turn = submit_song(member, round_id, request.POST.get('action'), request.POST.get('result'))
         except ValidationError as error:
+            if fragment:
+                return JsonResponse({'error': error.messages[0]}, status=400)
             return HttpResponseBadRequest(error.messages[0])
         except PermissionDenied:
             if fragment:
@@ -197,7 +270,7 @@ def songs(request, event_id, round_id):
         return render(request, 'live/team_songs.html', {
             'member': member, 'turn': turn, 'in_picker': True, **team,
         })
-    if team.get('pick'):
+    if team.get('pick') or team.get('own_song'):
         if fragment:
             return JsonResponse({'closed': True}, status=409)
         return redirect('live:lobby', event_id)
@@ -208,7 +281,7 @@ def songs(request, event_id, round_id):
         tracks = None
     template = 'song_results.html' if fragment == 'results' else 'live/songs.html'
     return render(request, template, {
-        'member': member, 'action_label': 'Propose', **team,
+        'member': member, **team,
         'remote': not member.event.sample,
         'now': timezone.now(),
         'turn': turn,
@@ -258,5 +331,10 @@ def control(request, event_id):
 def like_song(request, event_id, play_id):
     member = get_member(request, event_id)
     event = Event.objects.select_for_update().get(pk=event_id)
-    like(event, member, play_id)
+    liked = request.POST.get('liked', '1')
+    if liked not in ('0', '1'):
+        return HttpResponseBadRequest()
+    like(event, member, play_id, liked == '1')
+    if request.headers.get('X-Live-Like'):
+        return JsonResponse({'liked': liked == '1'})
     return redirect('live:lobby', event_id)

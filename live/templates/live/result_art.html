@@ -1,0 +1,8 @@
+{% load static %}
+{% if song.art %}
+  <a href="https://open.spotify.com/track/{{ song.track_id|cut:'spotify:track:' }}" target="_blank" rel="noreferrer" aria-label="Open {{ song.title }} on Spotify">
+    <img class="result-art" src="{{ song.art }}" alt="">
+  </a>
+{% else %}
+  <img class="result-art" src="{% static 'images/reel2_black.png' %}" alt="">
+{% endif %}

@@ -3,7 +3,7 @@
 {% block page_content %}
 <main class="container form-width">
   {% if team.name %}
-    <h1 class="h3 text-break">Join {{ team.name }}</h1>
+    <h1 class="h3 text-break">Join {{ team.name }} {{ team.emoji }}</h1>
   {% elif team %}
     <h1 class="h3">Name your team</h1>
     <p>You'll be the captain and submit your team's picks.</p>
@@ -11,8 +11,9 @@
     <h1 class="h3">Join a team</h1>
     <p>Enter the code your host gave your team.</p>
   {% endif %}
-  <form method="post">
+  <form method="post" action="{% url 'live:join' %}">
     {% csrf_token %}
+    {% if team %}<input type="hidden" name="team_id" value="{{ team.pk }}">{% endif %}
     {{ form.as_p }}
     {% if team %}
       <button class="btn btn-lg button-black">Join team</button>

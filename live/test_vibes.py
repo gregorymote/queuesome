@@ -92,3 +92,40 @@ class VibeTests(TestCase):
         first = guest.get(lobby)
         self.assertContains(first, 'name="category"', count=12)
         self.assertEqual(list(first.context['choices']), list(guest.get(lobby).context['choices']))
+
+    def test_each_member_gets_one_nomination_per_round_even_on_replay(self):
+        team, captain, lobby = self.add_team('Bass')
+        guest = Client()
+        guest.post('/live/join/', {'user_name': 'Max', 'party_code': team.code})
+        self.client.post(self.start)
+        turn = self.event.rounds.get()
+        url = lobby + f'vibe/{turn.pk}/'
+        first = {'action': 'propose', 'category': self.pick.pk}
+        second = dict(first, category=self.other.pk)
+        for data in (first, first, second):
+            self.assertRedirects(captain.post(url, data), lobby)
+        self.assertEqual(list(turn.proposals.all()), [self.pick])
+        page = captain.get(lobby)
+        self.assertContains(page, 'Your nomination')
+        self.assertNotContains(page, 'value="propose"')
+        self.assertContains(guest.get(lobby), 'value="propose"')
+        guest.post(url, second)
+        self.assertCountEqual(turn.proposals.all(), [self.pick, self.other])
+        captain.post(url, dict(second, action='lock'))
+        turn.refresh_from_db()
+        self.assertEqual(turn.category, self.other.display)
+        next_turn = self.event.rounds.create(position=2, chooser=team)
+        next_turn.choices.add(self.pick)
+        captain.post(lobby + f'vibe/{next_turn.pk}/', first)
+        self.assertEqual(list(next_turn.proposals.all()), [self.pick])
+
+    def test_vibe_selection_requires_separate_confirmation(self):
+        _, captain, lobby = self.add_team('Bass')
+        self.client.post(self.start)
+        turn = self.event.rounds.get()
+        self.assertContains(captain.get(lobby), 'Nominate vibe')
+        captain.post(lobby + f'vibe/{turn.pk}/', {'action': 'propose', 'category': self.pick.pk})
+        page = captain.get(lobby)
+        self.assertContains(page, 'Submit team vibe', count=1)
+        self.assertContains(page, 'type="radio"')
+        self.assertNotContains(page, 'Nominate vibe')

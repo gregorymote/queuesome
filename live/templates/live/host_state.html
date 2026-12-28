@@ -2,9 +2,8 @@
   <div data-turn="{{ turn.pk }}" data-phase="{% if ended %}ended{% else %}{{ turn.phase }}{% endif %}">
     {% include "live/screen.html" %}
     {% if not ended %}
-      {% if turn.phase == 'results' and turn.position == 1 %}
-        <button class="btn button-black btn-lg" data-command="next">Start round two</button>
-      {% elif turn.phase == 'results' %}
+      {% if turn.phase == 'results' %}
+        {% if turn.position == 1 %}<p>No unused vibes remain.</p>{% endif %}
         <button class="btn button-black btn-lg" data-command="end">Finish party</button>
       {% endif %}
     {% endif %}
@@ -23,12 +22,34 @@
       <p>Once a team joins, you can start. A random team will choose the first vibe.</p>
     {% endif %}
   {% endif %}
-  <h2 class="h5">Teams</h2>
-  <p>Share one code per team. Guests join at <a href="{% url 'live:join' %}">{% url 'live:join' %}</a>.</p>
-  {% for team in event.teams.all %}
-    <p><strong>{{ team.code }}</strong> {{ team.name|default:"Waiting for first member" }}</p>
-  {% endfor %}
-  {% if turn %}<button class="btn text-danger" data-command="end" data-confirm>End party early</button>{% endif %}
+  <section class="text-start mb-3" aria-label="Team codes">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h5 mb-0">Team codes</h2>
+      <button class="btn button-black w-auto" data-add-team>Create team code</button>
+    </div>
+    <p class="text-muted">Give each team one code. Unused codes won’t hold up the party.</p>
+    {% for team in teams %}
+      <article class="card mb-2 p-3" data-team-url="{% url 'live:manage_team' event.pk team.pk %}"
+               {% if not team.closed %}data-invite-url="{% url 'live:team_invite' event.pk team.pk %}"{% endif %}
+               data-label="{{ team.label }}" data-code="{{ team.code }}" data-size="{{ team.size }}"
+               {% if team.closed %}data-closed{% endif %}>
+        <div class="d-flex align-items-center gap-2">
+          <strong class="fs-4 font-monospace">{{ team.code }}</strong>
+          {% if team.closed %}<span class="badge bg-dark">Closed</span>
+          {% elif team.size %}<span class="badge bg-success">Active</span>
+          {% else %}<span class="badge bg-secondary">Unused</span>{% endif %}
+          <button type="button" class="btn button-white ms-auto w-auto" data-manage>Manage</button>
+        </div>
+        {% if team.label %}<b class="text-break">{{ team.label }}</b>{% endif %}
+        {% if team.size %}
+          <span class="text-break">{{ team.emoji }} {{ team.name }} · {{ team.size }} member{{ team.size|pluralize }}</span>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p class="card p-3">Create your first code, then share it with your team at <a href="{% url 'live:join' %}">{% url 'live:join' %}</a></p>
+    {% endfor %}
+  </section>
+  {% if turn and turn.phase != 'results' %}<button class="btn text-danger" data-command="end" data-confirm>End party early</button>{% endif %}
 {% else %}
   <a href="{% url 'live:setup' %}">Back to Live</a>
 {% endif %}

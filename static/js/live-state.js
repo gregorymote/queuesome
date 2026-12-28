@@ -66,6 +66,14 @@
             template.innerHTML = await response.text();
             const next = signature(template);
             if (next !== previous) {
+                // A new proposal or roster update must not reset a pending choice.
+                for (const radio of state.querySelectorAll('[data-choice] input:checked')) {
+                    const form = radio.form;
+                    for (const candidate of template.querySelectorAll('[data-choice] input[type=radio]')) {
+                        if (candidate.form.getAttribute('action') === form.getAttribute('action') && candidate.value === radio.value &&
+                            candidate.form.dataset.choice === form.dataset.choice) candidate.checked = true;
+                    }
+                }
                 state.replaceChildren(...template.childNodes);
                 previous = next;
             }
@@ -78,6 +86,31 @@
             timer = setTimeout(() => refresh(), state.querySelector('[data-playing]') ? 750 : 1600);
         }
     }
+    state.addEventListener('submit', async event => {
+        const form = event.target;
+        if (!form.matches('[data-like]')) return;
+        event.preventDefault();
+        const button = form.querySelector('button');
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST', body: new FormData(form), headers: {'X-Live-Like': '1'},
+            });
+            if (!response.ok) throw Error();
+            const {liked} = await response.json();
+            form.elements.liked.value = liked ? '0' : '1';
+            button.setAttribute('aria-pressed', String(liked));
+            const icon = button.querySelector('.fa-thumbs-up');
+            icon.classList.toggle('fa-solid', liked);
+            icon.classList.toggle('fa-regular', !liked);
+            button.querySelector('span').textContent = liked ? 'Liked' : 'Like';
+        } catch {
+            message.textContent = 'Like not saved. Check whether this song is still playing.';
+        } finally {
+            button.disabled = false;
+        }
+    });
     if (host) {
         // Unlock sample audio on the start gesture without navigating away.
         state.addEventListener('submit', async event => {
@@ -98,6 +131,7 @@
             refresh(button.dataset.command);
         });
     }
+    window.addEventListener('live-team-update', () => refresh());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
     setInterval(updateClock, 250);
     refresh();

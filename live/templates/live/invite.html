@@ -1,0 +1,4 @@
+<h2 class="h4 text-break" id="invite-title">Join {{ team.name|default:"this team" }}</h2>
+<img class="w-100" data-team-qr src="{{ team_qr }}" alt="Scan to join {{ team.name|default:"this team" }}">
+<p>Scan and enter your name or use code <strong>{{ team.code }}</strong></p>
+<a href="{{ invite_url }}" class="btn button-black" data-copy>Copy invite link</a>

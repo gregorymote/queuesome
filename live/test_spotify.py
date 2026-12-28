@@ -184,3 +184,14 @@ class DeviceTests(TestCase):
             result = search_tracks(member, turn, 'title')[0].track_id
         with patch('django.core.signing.time.time', return_value=now + timedelta(minutes=9).total_seconds()):
             self.assertEqual(resolve_track(member, turn, result).title, 'Title')
+
+    @patch('live.spotify.client')
+    def test_end_ignores_unrelated_music_after_a_track_finishes(self, build):
+        from . import spotify
+        self.event.device_id = 'room'
+        player = build.return_value
+        player.current_playback.return_value = {
+            'device': {'id': 'room'}, 'item': {'uri': 'spotify:track:other'}, 'is_playing': True,
+        }
+        spotify.stop(self.event, 'spotify:track:ours')
+        player.pause_playback.assert_not_called()

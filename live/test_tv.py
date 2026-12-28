@@ -100,3 +100,43 @@ class DisplayTests(PartyFixture, TestCase):
         self.assertContains(page, 'class="qr lobby-qr"')
         self.assertContains(page, 'alt="Scan to join"', count=1)
         self.assertContains(page, '192.168.1.20:8000/live/join/')
+
+    def test_results_show_thumbnail_for_revealed_tracks_only(self):
+        now = timezone.now()
+        self.lock_vibe()
+        self.propose(self.captain)
+        self.captain.post(self.songs, {'action': 'lock', 'result': 'coast'})
+        cover = 'https://i.scdn.co/image/revealed'
+        self.turn.plays.create(position=0, track_id='coast', title='Coast Road',
+                               artist='Low Tide', art=cover, starts_at=now, ends_at=now)
+        self.assertNotContains(self.screen(), cover)
+        self.turn.phase = 'results'
+        self.turn.save(update_fields=['phase'])
+        for page in (self.screen(), self.member.get(self.lobby), self.client.get(self.host)):
+            self.assertContains(page, 'class="result-art"')
+            self.assertContains(page, cover, count=1)
+            self.assertContains(page, 'https://open.spotify.com/track/coast')
+            self.assertContains(page, 'Jazz')
+
+    def test_tv_only_rotates_latest_reveal_but_totals_span_rounds(self):
+        now = timezone.now()
+        self.turn.phase = 'results'
+        self.turn.category = 'Older category'
+        self.turn.save()
+        self.turn.songs.create(team=self.team, proposed_by=self.team.members.first(),
+                               track_id='past', selected=True)
+        play = self.turn.plays.create(position=0, track_id='past', title='Old pick',
+                                      starts_at=now - timedelta(seconds=30), ends_at=now)
+        play.likes.add(self.other.members.first())
+        self.event.rounds.create(position=2, chooser=self.other, phase='results', category='Last category')
+        turn = self.event.rounds.create(position=3, chooser=self.team, phase='playing', category='Current category')
+        turn.plays.create(position=0, track_id='now', title='Current pick',
+                          starts_at=now, ends_at=now + timedelta(minutes=1))
+        for ended in (False, True):
+            self.event.ended = ended
+            self.event.save()
+            page = self.screen()
+            self.assertContains(page, 'Last category')
+            self.assertNotContains(page, 'Old pick')
+            self.assertNotContains(page, 'Older category')
+            self.assertIn(('Jazz', 1), page.context['totals'])

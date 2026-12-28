@@ -153,7 +153,21 @@ footer { border-top: var(--line); padding-top: 1.8vh; font-size: 3.25vh; font-we
 .listeners { margin-left: auto; flex: none; }
 .clock { flex: none; font-size: 3.25vh; text-transform: none; letter-spacing: 0; }
 .qr { flex: none; width: 12vh; height: 12vh; background:white; border: var(--line); border-radius: 1vh; transform: translateY(-1.6vh); }
-.scan { flex: none; }
+.join-prompt { display: flex; align-items: center; gap: 1vw; flex: none; height: 100%; }
+.scan { font-size: min(2.8vh, 1.7vw); }
+.now-footer {
+    display: grid;
+    grid-template-columns: 23% minmax(0, 1fr) 23%;
+    column-gap: 2vw;
+    padding-top: 0;
+    grid-template-rows: 100%;
+}
+.now-footer .join-prompt { min-width: 0; }
+.now-footer .qr { transform: translateY(-.8vh); }
+.now-footer .listeners { grid-column: 3; }
+.vibe { grid-column: 2; grid-row: 1; text-align: center; min-width: 0; }
+.vibe small { font: 850 1.8vh/1 DM, sans-serif; text-transform: uppercase; letter-spacing: .14em; display: block; }
+.vibe b { font: 400 4.7vh/1.04 Righteous, sans-serif; max-height: 7vh; margin-top: .4vh; }
 [data-notice]:not(:empty) { position:fixed; top:2vh; left:40%; padding:1vh; background:var(--yellow); }
 @media (prefers-reduced-motion:reduce) { .deck .reel, .panel { animation: none; } }
 @media (max-aspect-ratio: 1/1) {
@@ -167,6 +181,10 @@ footer { border-top: var(--line); padding-top: 1.8vh; font-size: 3.25vh; font-we
     h2 { font-size: 8vw; }
     .timeline { width:100%; }
     footer { font-size:4vw; flex-wrap:wrap; }
+    .now-footer { grid-template-columns: 18% minmax(0, 1fr) 18%; }
+    .now-footer .scan { display: none; }
+    .now-footer .listeners { white-space: normal; }
+    .scan { font-size: 3vw; }
     .listeners { font-size:3vw; }
     .qr { width:16vw; height:16vw; transform:none; }
 }
@@ -186,3 +204,5 @@ footer { border-top: var(--line); padding-top: 1.8vh; font-size: 3.25vh; font-we
     filter: blur(3vh);
     opacity: .7;
 }
+.pick .result-art { display: block; width: 7vh; height: 7vh; border-radius: 8px; object-fit: contain; flex: none; }
+.pick > div { flex: 1; }

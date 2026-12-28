@@ -6,6 +6,27 @@
   <h1 class="h3 text-break">{{ event.name }}</h1>
   {% if not event.ended %}{% include "live/device.html" %}{% endif %}
   <p data-notice role="status" class="text-danger"></p>
+  <section data-control="{% url 'live:control' event.pk %}" {% if event.ended %}hidden{% endif %}>
+    <dialog id="manage-code" class="team-dialog" aria-labelledby="code-title">
+      <form method="post" data-team-action>
+        {% csrf_token %}
+        <h2 id="code-title" class="h4">Create team code</h2>
+        <a data-host-invite class="btn button-white mb-3" target="_blank" rel="noreferrer" hidden>Show team QR code</a>
+        <label for="code-label">Host label (optional)</label>
+        <input id="code-label" class="form-control my-2" name="label" maxlength="40" placeholder="Table 1" autofocus>
+        <p class="text-muted">Only you see this label. The team picks its own name.</p>
+        <div class="d-flex gap-2">
+          <button class="btn button-black" name="action" value="label">Save</button>
+          <button type="button" class="btn button-white w-auto" data-dismiss>Cancel</button>
+        </div>
+        <button class="btn btn-outline-danger mt-3" name="action" data-access></button>
+        <p class="mt-2 mb-0" data-help></p>
+        <p role="alert" class="text-danger mb-0"></p>
+      </form>
+    </dialog>
+    <a class="btn button-black btn-lg" href="{{ tv_url }}" target="_blank" rel="noreferrer">Open TV display</a>
+    <p class="mt-3">Cast only the TV tab. Keep this tab open for hosting.</p>
+  </section>
   <div data-live-state>
     {% include "live/host_state.html" %}
   </div>
@@ -15,13 +36,6 @@
     <script src="{% static 'js/live-audio.js' %}" defer></script>
   {% endif %}
   <script src="{% static 'js/live-state.js' %}" defer></script>
-  <section data-control="{% url 'live:control' event.pk %}" {% if event.ended %}hidden{% endif %}>
-  <form method="post" class="mb-3">
-    {% csrf_token %}
-    <button class="btn button-white btn-lg">Create team code</button>
-  </form>
-  <a class="btn button-black btn-lg" href="{{ tv_url }}" target="_blank" rel="noreferrer">Open TV display</a>
-  <p class="mt-3">Cast only the TV tab. Keep this tab open for hosting.</p>
-  </section>
+  <script src="{% static 'js/live-teams.js' %}" defer></script>
 </main>
 {% endblock %}

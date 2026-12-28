@@ -5,6 +5,9 @@ from . import spotify, views
 app_name = 'live'
 urlpatterns = [
     path('join/', views.join, name='join'),
+    path('host/<uuid:event_id>/teams/<int:team_id>/invite/', views.team_invite, name='team_invite'),
+    path('host/<uuid:event_id>/teams/<int:team_id>/', views.manage_team, name='manage_team'),
+    path('lobby/<uuid:event_id>/emoji/', views.emoji, name='emoji'),
     path('lobby/<uuid:event_id>/', views.lobby, name='lobby'),
     path('', views.setup, name='setup'),
     path('host/<uuid:event_id>/', views.host, name='host'),

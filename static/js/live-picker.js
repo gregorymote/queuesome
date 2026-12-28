@@ -31,22 +31,34 @@
             saving = true;
             options.method = 'POST';
             options.body = new FormData(event.target);
-            options.body.set('result', event.submitter.value);
             notice.textContent = 'Saving…';
         }
         try {
             const response = await fetch(location.pathname, options);
             if (response.status === 409) return lobby();
+            if (response.status === 400) {
+                notice.textContent = (await response.json()).error;
+                return;
+            }
             if (!response.ok) throw Error();
             const html = await response.text();
             if (request.signal.aborted) return;
             // Keep the search input, keyboard and result list intact during team updates.
             const signature = html.replace(/name="csrfmiddlewaretoken" value="[^"]*"/g, '');
             if (version !== signature) {
+                const checked = team.querySelector('input:checked')?.value;
                 team.innerHTML = html;
+                for (const radio of team.querySelectorAll('input[type=radio]')) {
+                    if (radio.value === checked) radio.checked = true;
+                }
                 version = signature;
             }
             if (team.querySelector('[data-picked]')) return lobby();
+            if (team.querySelector('[data-own-song]')) {
+                team.hidden = false;
+                search.hidden = true;
+                document.querySelector('[data-search-help]').hidden = true;
+            }
             if (event) {
                 notice.textContent = 'Proposed to your team.';
                 team.scrollIntoView({block: 'nearest'});
@@ -59,6 +71,27 @@
             else if (request === pending) poll = setTimeout(updateTeam, 2500);
         }
     }
+
+    results.addEventListener('change', event => {
+        const row = event.target.closest('[data-track]');
+        if (!row) return;
+        input.blur();
+        const preview = results.querySelector('[data-track-preview]');
+        const art = row.querySelector('img').cloneNode();
+        art.className = 'artwork-square rounded mb-2';
+        preview.firstElementChild.replaceChildren(art, row.querySelector('[data-track-text]').cloneNode(true));
+        preview.hidden = false;
+        results.querySelector('[data-matches]').hidden = true;
+        input.form.hidden = true;
+    });
+    results.addEventListener('click', event => {
+        if (!event.target.closest('[data-change-song]')) return;
+        results.querySelector('[data-track-preview]').hidden = true;
+        results.querySelector('[data-matches]').hidden = false;
+        results.querySelector('input:checked').checked = false;
+        input.form.hidden = false;
+        input.focus();
+    });
 
     if (search.hasAttribute('data-remote')) {
         let active;

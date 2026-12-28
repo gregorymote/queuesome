@@ -1,18 +1,32 @@
-{% if ended %}<h2>Final standings</h2>{% else %}<h2>Round results</h2>{% endif %}
-{% if not ended or reveals %}
-  {% for round, tracks in reveals %}
-    {% if forloop.last or ended %}
-      <h3>{{ round.category }}</h3>
-      {% for song, teams in tracks %}
-        <p><strong>{{ song.title }}</strong> · {{ song.artist }}<br>
-          {{ teams }} · {{ song.votes }} Like{{ song.votes|pluralize }}
-          {% if song.twosome %} · Queuesome Twosome (+0){% endif %}
-        </p>
-      {% empty %}<p>No songs submitted</p>{% endfor %}
-    {% endif %}
-  {% endfor %}
+<h2 class="h4 mt-3">{% if ended %}Final standings{% else %}Round results{% endif %}</h2>
+{% if member %}
+  <div class="d-flex gap-2 mb-2" data-score-tabs>
+    <button type="button" class="btn button-black" aria-pressed="true">Picks</button>
+    <button type="button" class="btn button-white" aria-pressed="false">Fan totals</button>
+  </div>
 {% endif %}
-<h3>Fan totals</h3>
-{% for team, score in totals %}
-  <div class="fan-total">{{ team }} · {{ score }} Like{{ score|pluralize }}</div>
+<div data-round-picks>
+{% for round, tracks in reveals %}
+  {% if forloop.last or ended and not member %}
+    <h3 class="h5">{{ round.category }}</h3>
+    <div data-pages>
+    {% for song, teams in tracks %}
+      <div class="d-flex align-items-center text-start gap-2 py-2 border-bottom">
+        {% include "live/result_art.html" %}
+        <div class="flex-grow-1 text-break">
+          <strong class="d-block">{{ song.title }}</strong>
+          <small>{{ song.artist }} · {{ teams }}{% if song.twosome %} · Twosome (+0){% endif %}</small>
+        </div>
+        <span class="text-nowrap">{{ song.votes }} Like{{ song.votes|pluralize }}</span>
+      </div>
+    {% empty %}<p>No songs submitted</p>{% endfor %}
+    </div>
+  {% endif %}
 {% endfor %}
+</div>
+{% if not member %}<h3 class="h5 mt-3">Fan totals</h3>{% endif %}
+<div data-pages class="scores" {% if member %}hidden{% endif %}>
+{% for team, score in totals %}
+  <div class="d-flex justify-content-between gap-2 mb-2"><span>{{ team }}</span><b class="text-nowrap">{{ score }} Like{{ score|pluralize }}</b></div>
+{% endfor %}
+</div>
