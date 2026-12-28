@@ -1,0 +1,26 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Host · queuesome live</title>{% endblock %}
+{% block page_content %}
+<main class="container form-width">
+  <small>Host view</small>
+  <h1 class="h3 text-break">{{ event.name }}</h1>
+  <div data-live-state>
+    {% include "live/host_state.html" %}
+  </div>
+  {% load static %}
+  <p data-notice role="status"></p>
+  {% if event.sample %}
+    <button hidden data-resume class="btn button-black">Resume audio</button>
+    <script src="{% static 'js/live-audio.js' %}" defer></script>
+  {% endif %}
+  <script src="{% static 'js/live-state.js' %}" defer></script>
+  <section data-control="{% url 'live:control' event.pk %}" {% if event.ended %}hidden{% endif %}>
+  <form method="post" class="mb-3">
+    {% csrf_token %}
+    <button class="btn button-white btn-lg">Create team code</button>
+  </form>
+  <a class="btn button-black btn-lg" href="{{ tv_url }}" target="_blank" rel="noreferrer">Open TV display</a>
+  <p class="mt-3">Cast only the TV tab. Keep this tab open for hosting.</p>
+  </section>
+</main>
+{% endblock %}

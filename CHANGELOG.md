@@ -5,6 +5,32 @@ Semantic Versioning once releases resume.
 
 ## Unreleased
 
+### Added
+
+- Add name-only Live setup, a session-owned host page and a read-only TV
+  display at `/live/`. Enable with `QUEUESOME_LIVE_ENABLED=true`.
+  The feature defaults to off. Migrations create Live-only tables.
+- Hosts can issue event team codes. Guests join at `/live/join/`, name their
+  team on first use and see an updating roster with the captain identified.
+- Show Team Name only when a code needs a name. Returning hosts can
+  reopen their dashboards from Live in the same session.
+
+- Starting Live draws a team to curate the first vibe from the traditional
+  category library. Teammates propose privately and the captain chooses.
+  The host, participant and TV screens update automatically.
+
+- Live teams can search sample tracks and propose picks privately. Captains
+  submit one pick per round. The TV shows joined teams and anonymous progress.
+
+- Run two timed rounds with host-controlled playback, Likes, duplicate picks,
+  round results and cumulative fan totals. Spotify hosts must confirm an active
+  device. Local development also supports a synthesized rehearsal catalog.
+
+- Add a fullscreen audience display with animated Queuesome reels, team
+  rosters, timers, playback progress, rotating picks and fan standings.
+  Show a large join QR in the lobby and a smaller one throughout the party
+  on non-loopback hosts.
+
 ### Security
 
 - Update Django, Pillow, certifi, and urllib3 to address published advisories.

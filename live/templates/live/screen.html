@@ -1,0 +1,15 @@
+{% if ended or turn.phase == "results" %}
+  {% include "live/results.html" %}
+{% elif turn.phase == "playing" %}
+  {% include "live/now.html" %}
+{% else %}
+  {% if turn.deadline %}<p data-deadline="{{ turn.deadline|date:'U.u' }}"></p>{% endif %}
+  {% if member %}
+    {% include "live/selection.html" %}
+    {% if turn.category %}{% include "live/team_songs.html" %}{% endif %}
+  {% else %}
+    {% include "live/status.html" %}
+    {% include "live/progress.html" %}
+    {% if turn.phase == "ready" %}<p>Ready for playback</p>{% endif %}
+  {% endif %}
+{% endif %}

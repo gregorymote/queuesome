@@ -34,12 +34,16 @@ def clean_up_party(pid):
     logger.info('Cleaning up party=%s', party.pk)
 
 
+def standard_vibes():
+    return Library.objects.filter(visible=True, special=False)
+
+
 def set_lib_repo():
-    lib_set = set()
-    libraries = Library.objects.filter(visible=True).exclude(special=True)
-    for library in libraries:
-        lib_set.add(library.id)
-    return lib_set
+    return set(standard_vibes().values_list('pk', flat=True))
+
+
+def draw_vibe_indices(size):
+    return get_numbers(min(12, size), size)
 
 
 def get_results(party):
@@ -88,10 +92,7 @@ def get_totals(party):
 
 def get_category_choices(request, party):
     if request.method != 'POST' and party.indices is None:
-        num = 12
-        if len(party.lib_repo) < num:
-            num = len(party.lib_repo)
-        party.indices = get_numbers(num, len(party.lib_repo))
+        party.indices = draw_vibe_indices(len(party.lib_repo))
         party.save() 
     repo = set()
     list_repo = list(party.lib_repo)

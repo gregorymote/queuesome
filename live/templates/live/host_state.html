@@ -1,0 +1,39 @@
+{% if turn %}
+  <div data-turn="{{ turn.pk }}" data-phase="{% if ended %}ended{% else %}{{ turn.phase }}{% endif %}">
+    {% include "live/screen.html" %}
+    {% if not ended %}
+      {% if turn.phase == 'ready' %}
+        <button class="btn button-black btn-lg" data-command="play">Play the picks</button>
+      {% elif turn.phase == 'results' and turn.position == 1 %}
+        <button class="btn button-black btn-lg" data-command="next">Start round two</button>
+      {% elif turn.phase == 'results' %}
+        <button class="btn button-black btn-lg" data-command="end">Finish party</button>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endif %}
+{% if not ended %}
+  {% include "live/device.html" %}
+  {% if not turn %}
+    {% if not has_vibes %}
+      <p>No vibes available in the category library.</p>
+    {% elif not event.sample and not event.device_id %}
+      <p>Connect an active playback device before starting.</p>
+    {% elif event.members.exists %}
+      <form method="post" action="{% url 'live:start' event.id %}" class="mb-3">
+        {% csrf_token %}
+        <button class="btn button-black btn-lg">Let's Go</button>
+      </form>
+    {% else %}
+      <p>Once a team joins, you can start. A random team will choose the first vibe.</p>
+    {% endif %}
+  {% endif %}
+  <h2 class="h5">Teams</h2>
+  <p>Share one code per team. Guests join at <a href="{% url 'live:join' %}">{% url 'live:join' %}</a>.</p>
+  {% for team in event.teams.all %}
+    <p><strong>{{ team.code }}</strong> {{ team.name|default:"Waiting for first member" }}</p>
+  {% endfor %}
+  {% if turn %}<button class="btn text-danger" data-command="end" data-confirm>End party early</button>{% endif %}
+{% else %}
+  <a href="{% url 'live:setup' %}">Back to Live</a>
+{% endif %}

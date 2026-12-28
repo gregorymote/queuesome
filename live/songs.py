@@ -1,0 +1,95 @@
+from dataclasses import asdict, replace
+
+from django.core import signing
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from .playback import display_state
+
+from utils.song_search import SampleCatalog, SpotifyCatalog, Track
+from . import spotify
+
+from .models import Event
+from .vibes import current_round
+
+catalog = SampleCatalog()
+
+
+def search_tracks(member, turn, query):
+    if member.event.sample:
+        return catalog.search(query)
+    if not query.strip():
+        return []
+    tracks = SpotifyCatalog(spotify.client(member.event)).search(query)
+    # Signed results are short-lived and scoped to a single member and round.
+    return [replace(track, track_id=signing.dumps(
+        asdict(track), salt=f'live-track:{member.pk}:{turn.pk}',
+    )) for track in tracks]
+
+
+def resolve_track(member, turn, result):
+    if member.event.sample:
+        return catalog.resolve(result)
+    if not result or len(result) > 6000:
+        return None
+    try:
+        return Track(**signing.loads(
+            result, max_age=300, salt=f'live-track:{member.pk}:{turn.pk}',
+        ))
+    except signing.BadSignature:
+        return None
+
+
+def song_round(member, round_id):
+    turn = current_round(member.event)
+    if (member.event.ended or not turn or turn.pk != round_id or turn.phase != 'songs'
+            or (turn.deadline and timezone.now() >= turn.deadline)):
+        raise PermissionDenied
+    if not turn.eligible_teams.filter(pk=member.team_id).exists():
+        raise PermissionDenied
+    return turn
+
+
+def song_context(member, turn):
+    if not turn.eligible_teams.filter(pk=member.team_id).exists():
+        return {'waiting': True}
+    songs = list(turn.songs.filter(team_id=member.team_id).order_by('pk'))
+    selected = next((song for song in songs if song.selected), None)
+    return {'pick': selected, 'songs': [] if selected else songs}
+
+
+@transaction.atomic
+def submit_song(member, round_id, action, track_id):
+    # Serialize proposal and final-pick changes. Never call a remote API here.
+    member.event = Event.objects.select_for_update().get(pk=member.event_id)
+    turn = song_round(member, round_id)
+    songs = turn.songs.filter(team_id=member.team_id)
+    if action == 'lock' and not member.is_captain:
+        raise PermissionDenied
+    if songs.filter(selected=True).exists():
+        return
+    if action == 'propose':
+        track = resolve_track(member, turn, track_id)
+        if not track:
+            raise ValidationError('Choose a song from your search results.')
+        songs.get_or_create(
+            round=turn, team_id=member.team_id, track_id=track.track_id,
+            defaults={'title': track.title, 'artist': track.artist, 'proposed_by': member,
+                      'art': track.art, 'duration_ms': track.duration_ms},
+        )
+    elif action == 'lock' and songs.filter(track_id=track_id).update(selected=True):
+        return
+    else:
+        raise ValidationError('Choose a song your team proposed.')
+
+
+def audience_context(event):
+    turn = current_round(event)
+    context = display_state(event, turn)
+    if turn and turn.category:
+        context.update(
+            submitted=turn.songs.filter(selected=True).count(),
+            total=turn.eligible_teams.count(),
+        )
+    return context

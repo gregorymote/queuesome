@@ -1,0 +1,15 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Team lobby · queuesome live</title>{% endblock %}
+{% block page_content %}
+{% include "lobby_styles.html" %}
+<main class="container form-width text-break">
+  <p>{{ member.event.name }}</p>
+  <h1 class="h3">{{ member.team.name }}</h1>
+  <p>You're {{ member.name }}{% if member.is_captain %}, team captain{% endif %}.</p>
+  <div data-live-state>
+    {% include "live/lobby_state.html" %}
+  </div>
+  {% load static %}
+  <script src="{% static 'js/live-state.js' %}" defer></script>
+</main>
+{% endblock %}

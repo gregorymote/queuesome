@@ -1,0 +1,25 @@
+{% if playing %}
+  <section data-playing="{{ playing.pk }}" data-track="{{ playing.track_id }}"
+           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.ends_at|date:'U.u' }}">
+    <p>{{ turn.category }}</p>
+    {% if playing.art %}
+      <a href="https://open.spotify.com/track/{{ playing.track_id|cut:'spotify:track:' }}" target="_blank" rel="noreferrer">
+        <img src="{{ playing.art }}" alt="Spotify album cover" width="180">
+      </a>
+    {% else %}
+      <div class="record" aria-hidden="true">♫</div>
+    {% endif %}
+    <h2>{{ playing.title }}</h2>
+    <p>{{ playing.artist }}{% if playing.twosome %} · Queuesome Twosome{% endif %}</p>
+    <progress aria-label="Playback" max="1" value="0"></progress>
+    {% if member %}
+      {% if liked %}<p>♥ Liked</p>
+      {% elif can_like %}
+        <form method="post" action="{% url 'live:like' member.event_id playing.pk %}">
+          {% csrf_token %}
+          <button class="btn button-black btn-lg">♥ Like</button>
+        </form>
+      {% else %}<p>Your team's pick</p>{% endif %}
+    {% endif %}
+  </section>
+{% else %}<p>Finishing the round…</p>{% endif %}

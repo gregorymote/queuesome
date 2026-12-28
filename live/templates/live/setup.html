@@ -1,0 +1,39 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>queuesome live</title>{% endblock %}
+{% block page_content %}
+<main class="container form-width">
+  {% if parties and not creating %}
+    <h1 class="h3">Resume hosting</h1>
+    {% for party in parties %}
+      <a class="btn btn-lg button-black text-break mb-2" href="{% url 'live:host' party.pk %}">{{ party.name }}</a>
+    {% endfor %}
+    <a class="btn btn-lg button-white mt-2" href="?new=1">Create another party</a>
+  {% else %}
+  <h1 class="h3">Create a party</h1>
+  <p>Name your party, invite your teams and let them take turns choosing the vibe.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="mb-3">
+        {{ field.label_tag }}
+        {{ field.errors }}
+        <div class="d-grid">{{ field }}</div>
+      </div>
+    {% endfor %}
+    {% if spotify_ready %}
+      <p>Connect Spotify and confirm your active device on the next screen.</p>
+      {% if local %}<p><label><input type="checkbox" name="music" value="sample"> Use sample music for this rehearsal</label></p>{% endif %}
+    {% elif local %}
+      <p>Local rehearsal with sample music. Spotify credentials are missing.</p>
+    {% else %}
+      <p>Spotify setup is required before starting a party.</p>
+    {% endif %}
+    <button class="btn button-black btn-lg">Create party</button>
+  </form>
+  {% endif %}
+  {% if parties and creating %}
+    {% include "live/resume.html" %}
+  {% endif %}
+  <a class="btn button-white btn-lg mt-2" href="{% url "live:join" %}">Join a team</a>
+</main>
+{% endblock %}

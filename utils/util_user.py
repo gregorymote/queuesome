@@ -53,6 +53,10 @@ def check_permission(pid, request):
         return True
 
 
+def draw_leader(eligible):
+    return eligible.order_by('?').first()
+
+
 def assign_leader(party):
     ''' Selects a random user from the party to be the leader to select the next
         category. Prevents a user from having to pick in back to back rounds.
@@ -63,11 +67,11 @@ def assign_leader(party):
 
     '''
     debug = []
-    leader = Users.objects.filter(
+    leader = draw_leader(Users.objects.filter(
         turn='not_picked',
         party=party,
         active=True
-    ).order_by('?').first()
+    ))
     if not leader:
         picked_last = -1
         users = Users.objects.filter(party=party, active=True).all()
@@ -79,15 +83,15 @@ def assign_leader(party):
             debug.append((user.name, user.turn))
         logger.info('Reset member turns party=%s members=%s', party.pk, debug)
             
-        leader = Users.objects.filter(
+        leader = draw_leader(Users.objects.filter(
             party=party,
             active=True
-        ).exclude(pk=picked_last).order_by('?').first()
+        ).exclude(pk=picked_last))
         if not leader:
-            leader = Users.objects.filter(
+            leader = draw_leader(Users.objects.filter(
                 party=party,
                 active=True
-            ).order_by('?').first()
+            ))
     leader.turn = 'picking'
     leader.save()
     logger.info('Assigned round leader party=%s user=%s', party.pk, leader.pk)

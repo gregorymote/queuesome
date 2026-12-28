@@ -1,0 +1,142 @@
+"""Bounded transitions driven by the host tab. All deadlines use server time."""
+import random
+from collections import Counter
+from datetime import timedelta
+
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count
+from django.utils import timezone
+
+from . import spotify
+from .vibes import current_round, lock_category, offered, start_round
+
+
+def close_picks(turn):
+    selected = set(turn.songs.filter(selected=True).values_list('team_id', flat=True))
+    for team_id in turn.eligible_teams.values_list('pk', flat=True):
+        if team_id not in selected:
+            fallback = turn.songs.filter(team_id=team_id).order_by('?').first()
+            if fallback:
+                fallback.selected = True
+                fallback.save(update_fields=['selected'])
+    turn.phase = 'ready' if turn.songs.filter(selected=True).exists() else 'results'
+    turn.deadline = None
+    turn.save(update_fields=['phase', 'deadline'])
+
+
+def prepare_queue(turn, now):
+    picks = list(turn.songs.filter(selected=True))
+    counts = Counter(song.track_id for song in picks)
+    unique = list({song.track_id: song for song in picks}.values())
+    random.shuffle(unique)
+    start = now
+    for index, song in enumerate(unique):
+        count = counts[song.track_id]
+        seconds = 15 if turn.event.sample else 60
+        duration = min(seconds * count, 180)
+        if song.duration_ms:
+            duration = min(duration, max(1, song.duration_ms // 1000 - 1))
+        end = start + timedelta(seconds=duration)
+        turn.plays.create(position=index, track_id=song.track_id, title=song.title,
+                          artist=song.artist, art=song.art, starts_at=start,
+                          ends_at=end, twosome=count > 1)
+        start = end
+    turn.phase = 'playing'
+    turn.deadline = start
+    turn.save(update_fields=['phase', 'deadline'])
+
+
+def playing(turn, now):
+    if turn and turn.phase == 'playing':
+        return turn.plays.filter(starts_at__lte=now, ends_at__gt=now).first()
+
+
+def advance(event, turn, action):
+    """Caller locks the event. Replayed commands cannot start a second queue."""
+    now = timezone.now()
+    if action == 'end':
+        current = playing(turn, now)
+        if current and not event.sample:
+            spotify.stop(event, current.track_id)
+        event.ended = True
+        event.token_info = None
+        event.save(update_fields=['ended', 'token_info'])
+        return
+    if turn.phase == 'vibe' and turn.deadline and turn.deadline <= now:
+        choice = turn.proposals.order_by('?').first() or offered(turn).order_by('?').first()
+        if choice:
+            lock_category(turn, choice)
+        else:
+            close_picks(turn)
+    if turn.phase == 'songs':
+        if ((turn.deadline and turn.deadline <= now)
+                or turn.songs.filter(selected=True).count() == turn.eligible_teams.count()):
+            close_picks(turn)
+    if turn.phase == 'ready' and action == 'play':
+        prepare_queue(turn, now)
+        if not event.sample:
+            sync_device(event, turn, now)
+    elif turn.phase == 'playing':
+        if not event.sample:
+            # The last commanded item is persisted, so refreshes don't replay it.
+            sync_device(event, turn, now)
+        if now >= turn.deadline:
+            turn.phase = 'results'
+            turn.deadline = None
+            turn.save(update_fields=['phase', 'deadline'])
+    elif turn.phase == 'results' and action == 'next' and turn.position == 1:
+        start_round(event, previous=turn)
+
+
+def sync_device(event, turn, now):
+    current = playing(turn, now)
+    if current and not current.commanded:
+        spotify.play(event, current.track_id)
+        current.commanded = True
+        current.save(update_fields=['commanded'])
+    elif now >= turn.deadline:
+        spotify.stop(event, turn.plays.last().track_id)
+
+
+def can_like(play, member):
+    return not play.round.songs.filter(
+        selected=True, track_id=play.track_id, team=member.team,
+    ).exists()
+
+
+def like(event, member, play_id):
+    play = playing(current_round(event), timezone.now())
+    if event.ended or not play or play.pk != play_id or not can_like(play, member):
+        raise PermissionDenied
+    play.likes.add(member)
+
+
+def results(event):
+    scores = {team.pk: [team.name, 0] for team in event.teams.exclude(name='')}
+    rounds = []
+    for turn in event.rounds.filter(phase='results'):
+        names = {}
+        for pick in turn.songs.filter(selected=True):
+            names.setdefault(pick.track_id, []).append(pick.team_id)
+        songs = []
+        for play in turn.plays.annotate(votes=Count('likes')).order_by('-votes', 'position'):
+            ids = names[play.track_id]
+            if not play.twosome:
+                scores[ids[0]][1] += play.votes
+            songs.append((play, ', '.join(scores[i][0] for i in ids)))
+        rounds.append((turn, songs))
+    totals = sorted((tuple(row) for row in scores.values()), key=lambda row: (-row[1], row[0]))
+    return {'reveals': rounds, 'totals': totals}
+
+
+def display_state(event, turn, member=None):
+    context = {'turn': turn, 'ended': event.ended}
+    if event.ended or (turn and turn.phase == 'results'):
+        context.update(results(event))
+    elif turn:
+        current = playing(turn, timezone.now())
+        context['playing'] = current
+        if current and member:
+            context['can_like'] = can_like(current, member)
+            context['liked'] = current.likes.filter(pk=member.pk).exists()
+    return context

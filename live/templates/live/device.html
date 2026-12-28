@@ -1,0 +1,19 @@
+{% if event.sample %}
+  <p>Local rehearsal · Sample music plays on this tab.</p>
+{% else %}
+  {% if event.token_info %}
+    {% if event.device_id %}
+      <p>Playing on <strong>{{ event.device_name }}</strong></p>
+    {% else %}
+      <p>Open Spotify and play music on your preferred device, then check again.</p>
+    {% endif %}
+    <form method="post" action="{% url 'live:device' event.pk %}">
+      {% csrf_token %}
+      <button class="btn button-white mb-2">Check active device</button>
+    </form>
+  {% endif %}
+  <form method="post" action="{% url 'live:connect' event.pk %}">
+    {% csrf_token %}
+    <button class="btn button-black mb-2">{% if event.token_info %}Reconnect Spotify{% else %}Connect Spotify{% endif %}</button>
+  </form>
+{% endif %}

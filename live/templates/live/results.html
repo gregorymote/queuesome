@@ -1,0 +1,18 @@
+{% if ended %}<h2>Final standings</h2>{% else %}<h2>Round results</h2>{% endif %}
+{% if not ended or reveals %}
+  {% for round, tracks in reveals %}
+    {% if forloop.last or ended %}
+      <h3>{{ round.category }}</h3>
+      {% for song, teams in tracks %}
+        <p><strong>{{ song.title }}</strong> · {{ song.artist }}<br>
+          {{ teams }} · {{ song.votes }} Like{{ song.votes|pluralize }}
+          {% if song.twosome %} · Queuesome Twosome (+0){% endif %}
+        </p>
+      {% empty %}<p>No songs submitted</p>{% endfor %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+<h3>Fan totals</h3>
+{% for team, score in totals %}
+  <div class="fan-total">{{ team }} · {{ score }} Like{{ score|pluralize }}</div>
+{% endfor %}

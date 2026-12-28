@@ -1,0 +1,27 @@
+{% load static %}
+{% if not remote %}<script src="{% static 'js/song-search.js' %}"></script>{% endif %}
+<div data-song-search>
+  <form method="get" role="search">
+    <label class="visually-hidden" for="{{ form.search.id_for_label }}">Search songs or artists</label>
+    {{ form.search }}
+    {% if remote %}<button class="btn button-black mt-2">Search Spotify</button>{% else %}<noscript><button class="btn button-black">Search</button></noscript>{% endif %}
+  </form>
+  <form method="post" action="{{ request.path }}" class="mt-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="propose">
+    {% for track in tracks %}
+      <button class="btn d-flex align-items-center gap-3 text-start w-100 border-bottom py-2"
+              name="result" value="{{ track.track_id }}" data-track
+              aria-label="{{ action_label }} {{ track.title }} by {{ track.artist }}">
+        <img class="artwork rounded" alt="" src="{% if track.art %}{{ track.art }}{% else %}{% static 'images/reel2_black.png' %}{% endif %}">
+        <span class="flex-grow-1" data-track-text>
+          <strong class="d-block">{{ track.title }}</strong>
+          <span class="text-muted">{{ track.artist }}</span>
+        </span>
+        <span>{{ action_label }}</span>
+      </button>
+    {% endfor %}
+    {% if tracks == None %}<p>Spotify is unavailable. Try again or ask the host to reconnect.</p>
+    {% elif not remote or form.search.value %}<p data-empty role="status" {% if tracks %}hidden{% endif %}>No matches. Try another title or artist.</p>{% endif %}
+  </form>
+</div>

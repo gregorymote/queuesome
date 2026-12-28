@@ -1,0 +1,15 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Find a song · queuesome live</title>{% endblock %}
+{% block page_content %}
+<main class="container form-width">
+  <a class="text-dark" href="{% url 'live:lobby' turn.event_id %}">Back to team</a>
+  <h1 class="h3 mt-3">{{ turn.category }}</h1>
+  {% if turn.deadline %}
+    <p data-picker-deadline="{{ turn.deadline|date:'U.u' }}" data-now="{{ now|date:'U.u' }}" data-lobby="{% url 'live:lobby' turn.event_id %}"></p>
+    {% load static %}
+    <script defer src="{% static 'js/live-picker.js' %}"></script>
+  {% endif %}
+  <p>{% if remote %}Search Spotify.{% else %}Search the sample catalog.{% endif %} Only your team sees your proposal.</p>
+  {% include "song_search.html" with action_label="Propose" %}
+</main>
+{% endblock %}

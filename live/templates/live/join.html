@@ -1,0 +1,26 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Join a team · queuesome live</title>{% endblock %}
+{% block page_content %}
+<main class="container form-width">
+  {% if team.name %}
+    <h1 class="h3 text-break">Join {{ team.name }}</h1>
+  {% elif team %}
+    <h1 class="h3">Name your team</h1>
+    <p>You'll be the captain and submit your team's picks.</p>
+  {% else %}
+    <h1 class="h3">Join a team</h1>
+    <p>Enter the code your host gave your team.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if team %}
+      <button class="btn btn-lg button-black">Join team</button>
+      <a class="btn button-white mt-2" href="{% url 'live:join' %}">Use a different code</a>
+    {% else %}
+      <button class="btn btn-lg button-black" name="step" value="lookup">Continue</button>
+    {% endif %}
+  </form>
+  {% if request.session.live_host %}{% include "live/resume.html" %}{% endif %}
+</main>
+{% endblock %}

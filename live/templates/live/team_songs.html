@@ -1,0 +1,28 @@
+{% if waiting %}
+  <p>Your team joins in the next round.</p>
+{% elif pick %}
+  <h3 class="h5">Pick submitted</h3>
+  <p><strong>{{ pick.title }}</strong> · {{ pick.artist }}</p>
+{% else %}
+  {% url 'live:songs' member.event_id turn.pk as picker %}
+  <a class="btn button-black btn-lg" href="{{ picker }}">Find a song</a>
+  <h3 class="h5 mt-3">Team proposals</h3>
+  {% if member.is_captain %}
+    <p>You're the captain. Submit one final pick for your team.</p>
+  {% else %}
+    <p>Your captain will submit the final pick.</p>
+  {% endif %}
+  {% if songs %}
+    <form method="post" action="{{ picker }}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="lock">
+      {% for song in songs %}
+        {% if member.is_captain %}
+          <button class="btn button-white mb-2" name="result" value="{{ song.track_id }}">Submit {{ song.title }} · {{ song.artist }}</button>
+        {% else %}
+          <p>{{ song.title }} · {{ song.artist }}</p>
+        {% endif %}
+      {% endfor %}
+    </form>
+  {% endif %}
+{% endif %}
