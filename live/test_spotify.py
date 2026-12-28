@@ -103,3 +103,84 @@ class DeviceTests(TestCase):
             with self.settings(ENVIRONMENT=environment):
                 self.client.post('/live/', {'name': environment, 'music': 'sample'})
                 self.assertEqual(Event.objects.get(name=environment).sample, sample)
+
+    def authorize(self):
+        self.event.token_info = {'access_token': 'secret'}
+        self.event.save()
+
+    def test_host_device_card_replaces_manual_checks(self):
+        page = self.client.get(self.host)
+        self.assertContains(page, 'data-device-card')
+        self.assertContains(page, 'Connect Spotify')
+        self.authorize()
+        page = self.client.get(self.host)
+        self.assertContains(page, 'js/live-device.')
+        self.assertContains(page, 'Checking Spotify')
+        self.assertNotContains(page, 'Check active device')
+        self.assertNotContains(page, 'Reconnect Spotify')
+        self.assertNotContains(self.client.get(self.host, HTTP_X_LIVE_STATE='1'), 'data-device-card')
+        self.assertEqual(self.guest.post(self.host + 'device/').status_code, 404)
+        self.assertEqual(self.client.get(self.host + 'device/').status_code, 405)
+
+    @patch('live.spotify.client')
+    def test_auto_check_reports_status_and_keeps_the_room_during_rounds(self, build):
+        self.authorize()
+        devices = build.return_value.devices
+        url = self.host + 'device/'
+        devices.return_value = {'devices': []}
+        self.assertEqual(self.client.post(url).json()['status'], 'inactive')
+        speaker = {'id': 'room', 'is_active': True, 'name': 'Kitchen', 'type': 'Computer'}
+        devices.return_value = {'devices': [speaker]}
+        self.assertEqual(self.client.post(url).json(), {
+            'status': 'ready', 'name': 'Kitchen', 'type': 'computer',
+        })
+        self.event.rounds.create(position=1)
+        speaker['id'] = 'elsewhere'
+        self.assertEqual(self.client.post(url).json()['status'], 'inactive')
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.device_id, 'room')
+
+    @patch('live.spotify.client')
+    def test_device_errors_preserve_selection_and_distinguish_reconnect(self, build):
+        from spotipy.exceptions import SpotifyException
+        self.authorize()
+        self.event.device_id = 'room'
+        self.event.save()
+        for code, status in [(503, 'retry'), (401, 'reconnect'), (429, 'retry')]:
+            build.return_value.devices.side_effect = SpotifyException(
+                code, -1, 'secret', headers={'Retry-After': '45'})
+            response = self.client.post(self.host + 'device/')
+            self.assertEqual(response.json()['status'], status)
+            self.assertNotContains(response, 'secret')
+            if code == 429:
+                self.assertEqual(response.json()['retry_after'], 45)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.device_id, 'room')
+
+    @patch('live.spotify.exchange', return_value={'access_token': 'updated'})
+    def test_reconnect_during_round_preserves_target(self, exchange):
+        self.authorize()
+        self.event.device_id = 'room'
+        self.event.save()
+        self.event.rounds.create(position=1)
+        self.client.post(self.host + 'connect/')
+        state = self.client.session['live_oauth']['state']
+        self.client.get('/party/auth/', {'state': state, 'code': 'abc'})
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.device_id, 'room')
+
+    @patch('live.spotify.client')
+    def test_early_search_result_still_works_late_in_the_song_window(self, build):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .songs import resolve_track, search_tracks
+        turn = self.event.rounds.create(position=1, chooser=self.team)
+        member = self.team.members.get()
+        build.return_value.search.return_value = {'tracks': {'items': [
+            {'uri': 'spotify:track:abc', 'name': 'Title', 'artists': [{'name': 'Artist'}]},
+        ]}}
+        now = timezone.now().timestamp()
+        with patch('django.core.signing.time.time', return_value=now):
+            result = search_tracks(member, turn, 'title')[0].track_id
+        with patch('django.core.signing.time.time', return_value=now + timedelta(minutes=9).total_seconds()):
+            self.assertEqual(resolve_track(member, turn, result).title, 'Title')

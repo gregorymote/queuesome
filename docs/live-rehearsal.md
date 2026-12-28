@@ -11,7 +11,7 @@ playback. A suspended browser can delay transitions. Use a laptop for hosting.
 2. For Spotify, configure the existing client ID, client secret and registered
    `SPOTIFY_REDIRECT_URI` ending in `/party/auth/`. Authorize as the host,
    start music on the intended Spotify device and check the active device.
-   Confirm its name before starting. Use the same browser session and hostname
+   Wait for the green card and check the device name before starting. Use the same browser session and hostname
    for the callback. Verify provider approval before rollout.
 3. Create two codes. Open the TV display and cast only that tab. On localhost,
    use separate browser profiles for guests. Join at `/live/join/`, using one
@@ -19,11 +19,12 @@ playback. A suspended browser can delay transitions. Use a laptop for hosting.
    On a phone-accessible host, scan the large lobby QR or the smaller one
    shown during rounds. Both open the join form without revealing a team code.
    Localhost only shows the address because phones cannot reach it.
-4. Start the party. A random team gets 30 seconds to propose and select a
+4. Start the party. A random team gets five minutes to propose and select a
    vibe. At timeout a proposal or available category is chosen automatically.
-   Teams get 60 seconds to propose and submit songs. A missed submission
+   Teams get ten minutes to propose and submit songs. A missed submission
    uses a random team proposal or skips that team when none exists.
-5. Use **Play the picks** on the host tab. The rehearsal plays each track for
+5. Playback starts automatically after all eligible teams submit or time expires.
+   Keep the host tab open. The rehearsal plays each track for
    15 seconds. Spotify uses up to 60 seconds. Matching picks share one play
    capped by their combined allocation and 180 seconds. Each listener can
    Like every eligible track once while it plays. Refresh and verify Likes.

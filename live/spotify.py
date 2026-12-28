@@ -5,7 +5,7 @@ import secrets
 import spotipy
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from requests import RequestException
@@ -101,20 +101,40 @@ def callback(request):
         except ERRORS:
             info = None
         if info and info.get('access_token'):
-            Event.objects.filter(pk=event.pk, ended=False).update(
-                token_info=info, device_id='', device_name='',
-            )
+            Event.objects.filter(pk=event.pk, ended=False).update(token_info=info)
     return redirect('live:host', event.pk)
 
 
 @require_POST
 def device(request, event_id):
     event = owned_event(request, event_id)
+    if not event.token_info:
+        return JsonResponse({'status': 'reconnect'})
+    in_round = event.rounds.exists()
     try:
-        speaker = active_device(client(event))
-    except ERRORS:
-        speaker = {}
-    Event.objects.filter(pk=event.pk, ended=False).update(
-        device_id=speaker.get('id', ''), device_name=speaker.get('name', ''),
-    )
-    return redirect('live:host', event.pk)
+        speaker = active_device(client(event), event.device_id if in_round else None)
+    except DeviceUnavailable:
+        return JsonResponse({'status': 'inactive'})
+    except SpotifyOauthError as error:
+        return JsonResponse({'status': 'reconnect' if error.error == 'invalid_grant' else 'retry'})
+    except SpotifyException as error:
+        if error.http_status == 401:
+            return JsonResponse({'status': 'reconnect'})
+        delay = str(error.headers.get('Retry-After', ''))
+        if error.http_status == 429 and delay.isdecimal():
+            return JsonResponse({'status': 'retry', 'retry_after': int(delay)})
+        return JsonResponse({'status': 'retry'})
+    except RequestException:
+        return JsonResponse({'status': 'retry'})
+
+    name = speaker.get('name') or 'Spotify device'
+    if not in_round and (speaker['id'], name) != (event.device_id, event.device_name):
+        # A check started in the lobby may finish after the host starts a round.
+        updated = Event.objects.filter(pk=event.pk, ended=False, rounds__isnull=True).update(
+            device_id=speaker['id'], device_name=name,
+        )
+        if not updated:
+            return JsonResponse({'status': 'retry'})
+    return JsonResponse({
+        'status': 'ready', 'name': name, 'type': (speaker.get('type') or 'speaker').lower(),
+    })

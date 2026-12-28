@@ -4,11 +4,12 @@
 <main class="container form-width">
   <small>Host view</small>
   <h1 class="h3 text-break">{{ event.name }}</h1>
+  {% if not event.ended %}{% include "live/device.html" %}{% endif %}
+  <p data-notice role="status" class="text-danger"></p>
   <div data-live-state>
     {% include "live/host_state.html" %}
   </div>
   {% load static %}
-  <p data-notice role="status"></p>
   {% if event.sample %}
     <button hidden data-resume class="btn button-black">Resume audio</button>
     <script src="{% static 'js/live-audio.js' %}" defer></script>

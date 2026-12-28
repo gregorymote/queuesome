@@ -118,3 +118,75 @@ class PlaybackTests(PartyFixture, TestCase):
         self.turn.refresh_from_db()
         self.assertEqual(self.turn.phase, 'songs')
         self.assertEqual(self.turn.category, 'Road trip')
+
+    def test_rehearsal_windows_and_automatic_playback(self):
+        self.assertGreater(self.turn.deadline, timezone.now() + timedelta(minutes=4, seconds=55))
+        self.lock_vibe()
+        self.turn.refresh_from_db()
+        self.assertGreater(self.turn.deadline, timezone.now() + timedelta(minutes=9, seconds=55))
+        self.select(self.captain, 'coast')
+        self.control('tick')
+        self.assertFalse(self.turn.plays.exists())
+        self.select(self.rival, 'orbit')
+        self.turn.refresh_from_db()
+        self.assertEqual(self.turn.phase, 'ready')
+        self.assertNotContains(self.client.get(self.host), 'Play the picks')
+        self.control('tick')
+        self.control('tick')
+        self.turn.refresh_from_db()
+        self.assertEqual(self.turn.phase, 'playing')
+        self.assertEqual(self.turn.plays.count(), 2)
+
+    def test_timeout_plays_proposals_without_a_host_click(self):
+        self.lock_vibe()
+        self.propose(self.member)
+        self.turn.refresh_from_db()
+        with patch('django.utils.timezone.now', return_value=self.turn.deadline):
+            self.control('tick')
+        self.assertEqual(self.turn.plays.get().track_id, 'coast')
+
+    @patch('live.spotify.play')
+    def test_automatic_spotify_command_runs_once(self, play):
+        self.lock_vibe()
+        self.select(self.captain, 'orbit')
+        self.select(self.rival, 'orbit')
+        self.event.sample = False
+        self.event.save(update_fields=['sample'])
+        self.control('tick')
+        self.control('tick')
+        play.assert_called_once_with(self.event, 'orbit')
+
+    @patch('live.spotify.play')
+    def test_spotify_rejection_keeps_picks_for_automatic_retry(self, play):
+        from spotipy.exceptions import SpotifyException
+        self.lock_vibe()
+        self.select(self.captain, 'orbit')
+        self.select(self.rival, 'coast')
+        self.event.sample = False
+        self.event.save(update_fields=['sample'])
+        play.side_effect = SpotifyException(403, -1, 'Player command failed: Restriction violated')
+        response = self.control('tick')
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('Spotify blocked', response.json()['error'])
+        self.assertGreaterEqual(response.json()['retry_after'], 10)
+        self.assertFalse(self.turn.plays.exists())
+        self.assertEqual(self.turn.songs.filter(selected=True).count(), 2)
+        play.side_effect = None
+        self.control('tick')
+        self.assertEqual(self.turn.plays.count(), 2)
+
+    @patch('live.spotify.play')
+    def test_timeout_fallback_is_locked_even_when_spotify_is_unavailable(self, play):
+        from .spotify import DeviceUnavailable
+        self.lock_vibe()
+        self.propose(self.member)
+        self.event.sample = False
+        self.event.save(update_fields=['sample'])
+        self.turn.refresh_from_db()
+        play.side_effect = DeviceUnavailable
+        with patch('django.utils.timezone.now', return_value=self.turn.deadline):
+            self.assertEqual(self.control('tick').status_code, 503)
+        self.turn.refresh_from_db()
+        self.assertEqual(self.turn.phase, 'ready')
+        self.assertTrue(self.turn.songs.get().selected)
+        self.assertFalse(self.turn.plays.exists())

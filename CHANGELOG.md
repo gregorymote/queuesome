@@ -19,12 +19,13 @@ Semantic Versioning once releases resume.
   category library. Teammates propose privately and the captain chooses.
   The host, participant and TV screens update automatically.
 
-- Live teams can search sample tracks and propose picks privately. Captains
-  submit one pick per round. The TV shows joined teams and anonymous progress.
+- Live teams can search as they type and propose picks privately. Captains
+  submit a pick from the same screen. Allow five minutes for the vibe and
+  ten for songs, starting playback as soon as every team submits. The TV shows joined teams and anonymous progress.
 
-- Run two timed rounds with host-controlled playback, Likes, duplicate picks,
-  round results and cumulative fan totals. Spotify hosts must confirm an active
-  device. Local development also supports a synthesized rehearsal catalog.
+- Run two timed rounds with automatic playback, Likes, duplicate picks,
+  round results and cumulative fan totals. A Live host card checks the active Spotify
+  device automatically. Local development also supports a synthesized rehearsal catalog.
 
 - Add a fullscreen audience display with animated Queuesome reels, team
   rosters, timers, playback progress, rotating picks and fan standings.

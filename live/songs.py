@@ -11,7 +11,7 @@ from utils.song_search import SampleCatalog, SpotifyCatalog, Track
 from . import spotify
 
 from .models import Event
-from .vibes import current_round
+from .vibes import SONG_WINDOW, current_round
 
 catalog = SampleCatalog()
 
@@ -35,7 +35,7 @@ def resolve_track(member, turn, result):
         return None
     try:
         return Track(**signing.loads(
-            result, max_age=300, salt=f'live-track:{member.pk}:{turn.pk}',
+            result, max_age=SONG_WINDOW, salt=f'live-track:{member.pk}:{turn.pk}',
         ))
     except signing.BadSignature:
         return None
@@ -68,7 +68,7 @@ def submit_song(member, round_id, action, track_id):
     if action == 'lock' and not member.is_captain:
         raise PermissionDenied
     if songs.filter(selected=True).exists():
-        return
+        return turn
     if action == 'propose':
         track = resolve_track(member, turn, track_id)
         if not track:
@@ -79,9 +79,14 @@ def submit_song(member, round_id, action, track_id):
                       'art': track.art, 'duration_ms': track.duration_ms},
         )
     elif action == 'lock' and songs.filter(track_id=track_id).update(selected=True):
-        return
+        # The host tick owns playback. Finish selection under the event lock.
+        if turn.songs.filter(selected=True).count() == turn.eligible_teams.count():
+            turn.phase = 'ready'
+            turn.deadline = None
+            turn.save(update_fields=['phase', 'deadline'])
     else:
         raise ValidationError('Choose a song your team proposed.')
+    return turn
 
 
 def audience_context(event):

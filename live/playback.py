@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
 
@@ -72,10 +73,16 @@ def advance(event, turn, action):
         if ((turn.deadline and turn.deadline <= now)
                 or turn.songs.filter(selected=True).count() == turn.eligible_teams.count()):
             close_picks(turn)
-    if turn.phase == 'ready' and action == 'play':
-        prepare_queue(turn, now)
-        if not event.sample:
-            sync_device(event, turn, now)
+    if turn.phase == 'ready' and action in ('tick', 'play'):
+        # A failed first command must roll back the playback clock, but keep
+        # the timeout choices so another attempt cannot redraw the picks.
+        try:
+            with transaction.atomic():
+                prepare_queue(turn, now)
+                if not event.sample:
+                    sync_device(event, turn, now)
+        except spotify.ERRORS as error:
+            return error
     elif turn.phase == 'playing':
         if not event.sample:
             # The last commanded item is persisted, so refreshes don't replay it.

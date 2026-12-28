@@ -129,3 +129,28 @@ class SongTests(PartyFixture, TestCase):
         self.assertContains(page, 'Vinyl')
         self.assertNotContains(page, 'Jazz')
         self.assertNotContains(page, team.code)
+
+    def test_live_search_and_in_place_team_submission(self):
+        self.lock_vibe()
+        search = self.member.get(self.songs, {'search': 'coast'}, HTTP_X_LIVE_PICKER='results')
+        self.assertContains(search, 'Coast Road')
+        self.assertNotContains(search, '<html')
+        self.assertNotContains(search, 'Night Orbit')
+        data = {'action': 'propose', 'result': 'coast'}
+        proposed = self.member.post(self.songs, data, HTTP_X_LIVE_PICKER='team')
+        self.assertContains(proposed, 'Coast Road')
+        self.assertNotContains(proposed, 'Submit Coast Road')
+        self.assertNotContains(self.rival.get(self.songs, HTTP_X_LIVE_PICKER='team'), 'Coast Road')
+        captain = self.captain.get(self.songs, HTTP_X_LIVE_PICKER='team')
+        self.assertContains(captain, 'Submit Coast Road')
+        locked = self.captain.post(self.songs, dict(data, action='lock'), HTTP_X_LIVE_PICKER='team')
+        self.assertContains(locked, 'Pick submitted')
+        self.assertEqual(self.member.get(self.songs, HTTP_X_LIVE_PICKER='results').status_code, 409)
+
+    def test_last_successful_ajax_pick_is_acknowledged(self):
+        self.lock_vibe()
+        for captain in (self.rival, self.captain):
+            self.propose(captain)
+            response = captain.post(self.songs, {'action': 'lock', 'result': 'coast'},
+                                    HTTP_X_LIVE_PICKER='team')
+            self.assertContains(response, 'Pick submitted')

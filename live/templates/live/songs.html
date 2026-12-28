@@ -10,6 +10,8 @@
     <script defer src="{% static 'js/live-picker.js' %}"></script>
   {% endif %}
   <p>{% if remote %}Search Spotify.{% else %}Search the sample catalog.{% endif %} Only your team sees your proposal.</p>
-  {% include "song_search.html" with action_label="Propose" %}
+  <p role="status" data-picker-message></p>
+  <div data-picker-team>{% include "live/team_songs.html" with in_picker=True %}</div>
+  {% include "song_search.html" %}
 </main>
 {% endblock %}

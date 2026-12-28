@@ -69,7 +69,7 @@
         {% else %}
           {% include "live/tv_deck.html" %}
           <h3>{% if turn.phase == 'ready' %}Ready for playback{% else %}Find a song on your phone{% endif %}</h3>
-          <p>{% if turn.phase == 'ready' %}The host starts the music.{% else %}Your captain submits the final pick.{% endif %}</p>
+          <p>{% if turn.phase == 'ready' %}Playback starts automatically.{% else %}Your captain submits the final pick.{% endif %}</p>
         {% endif %}
       </section>
     {% endif %}

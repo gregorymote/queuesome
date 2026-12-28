@@ -10,6 +10,11 @@ from utils.util_user import draw_leader
 from .models import Event
 
 
+# Generous playtest windows. A completed selection advances immediately.
+VIBE_WINDOW = timedelta(minutes=5)
+SONG_WINDOW = timedelta(minutes=10)
+
+
 def current_round(event):
     return event.rounds.filter(chooser__isnull=False).select_related('chooser').last()
 
@@ -32,7 +37,7 @@ def start_round(event, previous=None):
     turn, _ = event.rounds.update_or_create(
         position=2 if previous else 1,
         defaults={'chooser': chooser, 'category': '', 'phase': 'vibe',
-                  'deadline': timezone.now() + timedelta(seconds=30)},
+                  'deadline': timezone.now() + VIBE_WINDOW},
     )
     turn.eligible_teams.set(event.teams.filter(members__is_captain=True))
     turn.choices.set([pool[i] for i in draw_vibe_indices(len(pool))])
@@ -45,7 +50,7 @@ def offered(turn):
 def lock_category(turn, choice):
     turn.category = choice.display
     turn.phase = 'songs'
-    turn.deadline = timezone.now() + timedelta(seconds=60)
+    turn.deadline = timezone.now() + SONG_WINDOW
     turn.save(update_fields=['category', 'phase', 'deadline'])
 
 

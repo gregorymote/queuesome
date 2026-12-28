@@ -172,25 +172,43 @@ def vibe(request, event_id, round_id):
 @require_http_methods(['GET', 'HEAD', 'POST'])
 def songs(request, event_id, round_id):
     member = get_member(request, event_id)
+    fragment = request.headers.get('X-Live-Picker')
     if request.method == 'POST':
         try:
-            submit_song(member, round_id, request.POST.get('action'), request.POST.get('result'))
+            turn = submit_song(member, round_id, request.POST.get('action'), request.POST.get('result'))
         except ValidationError as error:
             return HttpResponseBadRequest(error.messages[0])
-        return redirect('live:lobby', event_id)
+        except PermissionDenied:
+            if fragment:
+                return JsonResponse({'closed': True}, status=409)
+            raise
+        if not fragment:
+            return redirect('live:lobby', event_id)
 
-    try:
-        turn = song_round(member, round_id)
-    except PermissionDenied:
-        return redirect('live:lobby', event_id)
-    if turn.songs.filter(team_id=member.team_id, selected=True).exists():
+    else:
+        try:
+            turn = song_round(member, round_id)
+        except PermissionDenied:
+            if fragment:
+                return JsonResponse({'closed': True}, status=409)
+            return redirect('live:lobby', event_id)
+    team = song_context(member, turn)
+    if fragment == 'team':
+        return render(request, 'live/team_songs.html', {
+            'member': member, 'turn': turn, 'in_picker': True, **team,
+        })
+    if team.get('pick'):
+        if fragment:
+            return JsonResponse({'closed': True}, status=409)
         return redirect('live:lobby', event_id)
     query = request.GET.get('search', '')[:100]
     try:
         tracks = search_tracks(member, turn, query)
     except spotify.ERRORS:
         tracks = None
-    return render(request, 'live/songs.html', {
+    template = 'song_results.html' if fragment == 'results' else 'live/songs.html'
+    return render(request, template, {
+        'member': member, 'action_label': 'Propose', **team,
         'remote': not member.event.sample,
         'now': timezone.now(),
         'turn': turn,
@@ -212,9 +230,25 @@ def control(request, event_id):
             )
             turn = current_round(event)
             if turn and not event.ended and str(turn.pk) == request.POST.get('turn'):
-                advance(event, turn, action)
-    except spotify.ERRORS:
-        return JsonResponse({'error': 'Check your Spotify connection and active device.'}, status=503)
+                failure = advance(event, turn, action)
+            else:
+                failure = None
+        if failure:
+            raise failure
+    except spotify.ERRORS as error:
+        message = 'Check your active Spotify device. Playback will retry automatically.'
+        delay = 10
+        if isinstance(error, spotify.SpotifyException):
+            if error.http_status == 403 or 'Restriction violated' in str(error.msg):
+                message = ('Spotify blocked playback. Play a song in Spotify on the selected '
+                           'device and check that the account supports playback control. '
+                           'We’ll retry automatically.')
+                delay = 20
+            elif error.http_status == 429:
+                retry = str(error.headers.get('Retry-After', ''))
+                delay = max(30, int(retry)) if retry.isdecimal() else 30
+                message = 'Spotify is busy. We’ll retry automatically.'
+        return JsonResponse({'error': message, 'retry_after': delay}, status=503)
     return JsonResponse({'ok': True})
 
 

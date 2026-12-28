@@ -21,7 +21,7 @@
       </div>
     {% endfor %}
     {% if spotify_ready %}
-      <p>Connect Spotify and confirm your active device on the next screen.</p>
+      <p>Connect Spotify on the next screen. We’ll detect your active device automatically.</p>
       {% if local %}<p><label><input type="checkbox" name="music" value="sample"> Use sample music for this rehearsal</label></p>{% endif %}
     {% elif local %}
       <p>Local rehearsal with sample music. Spotify credentials are missing.</p>
