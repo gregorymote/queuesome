@@ -24,6 +24,12 @@ Emergency production fixes follow the same process with a `fix/` branch. If
 production must be restored immediately, roll back the Heroku release first,
 then merge a tested fix or revert to `stage`.
 
+## Queuesome Live exception
+
+Live phase PRs target `epic/queuesome-live`. The completed epic targets
+`stage`. Follow the [Live preview procedure](features/queuesome-live-plan.md#shared-staging-preview)
+when temporarily testing either branch on staging. Never promote a preview.
+
 ## Environments
 
 The intended flow is:
