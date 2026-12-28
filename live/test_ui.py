@@ -1,3 +1,4 @@
+from django.templatetags.static import static
 from django.test import TestCase, override_settings
 
 from .test_songs import PartyFixture
@@ -44,3 +45,45 @@ class ParticipantFlowTests(PartyFixture, TestCase):
         unused.closed = True
         unused.save()
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_final_standings_open_on_totals_with_separate_rounds_on_both_phones(self):
+        self.turn.phase = 'results'
+        self.turn.category = 'Road trip'
+        self.turn.save()
+        self.event.rounds.create(position=2, chooser=self.other, phase='results', category='Rainy day')
+        self.event.ended = True
+        self.event.save()
+        for client, url in [(self.client, self.host), (self.member, self.lobby)]:
+            page = client.get(url)
+            self.assertContains(page, static('js/live-pages.js'))
+            self.assertContains(page, 'aria-pressed="true">Fan totals')
+            for number, title in enumerate(['Road trip', 'Rainy day'], 1):
+                self.assertContains(page, f'aria-pressed="false">Round {number}')
+                self.assertContains(page, f'id="picks-{number}" hidden')
+                self.assertContains(page, title)
+            self.assertContains(page, 'data-pages', count=3)
+        self.assertNotContains(self.client.get(self.tv), 'data-score-tabs')
+
+    def test_live_titles_use_shared_pan_on_phones_and_tv(self):
+        self.lock_vibe()
+        for client, url in [(self.member, self.songs), (self.member, self.lobby), (self.client, self.tv)]:
+            page = client.get(url)
+            self.assertContains(page, static('js/live-titles.js'))
+            self.assertContains(page, 'data-pan')
+        self.propose(self.captain)
+        self.captain.post(self.songs, {'action': 'lock', 'result': 'coast'})
+        self.propose(self.rival, 'orbit')
+        self.rival.post(self.songs, {'action': 'lock', 'result': 'orbit'})
+        self.client.post(self.host + 'control/', {'action': 'tick', 'turn': self.turn.pk})
+        for client, url in [(self.member, self.lobby), (self.client, self.tv), (self.client, self.host)]:
+            page = client.get(url)
+            self.assertContains(page, 'data-playing')
+            self.assertContains(page, 'data-pan="song"')
+            self.assertContains(page, 'data-pan="vibe"')
+
+    def test_choose_vibe_uses_traditional_centered_card_and_preview(self):
+        leader = self.captain if self.turn.chooser == self.team else self.rival
+        page = leader.get(self.lobby)
+        self.assertContains(page, 'card1 text-center')
+        self.assertContains(page, 'class="visually-hidden" type="radio" name="category"')
+        self.assertContains(page, 'Change vibe')

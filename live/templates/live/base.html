@@ -3,5 +3,7 @@
 {% block local_js %}
   {% load static %}
   <style>{% include "category_styles.html" %}{% include "playback_styles.html" %}</style>
+  <link rel="stylesheet" href="{% static 'css/live-titles.css' %}">
+  <script defer src="{% static 'js/live-titles.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/live-teams.css' %}">
 {% endblock %}

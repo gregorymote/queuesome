@@ -10,7 +10,7 @@
     <p class="badge rounded-pill bg-dark float-end px-3 py-2" data-picker-deadline="{{ turn.deadline|date:'U.u' }}" data-now="{{ now|date:'U.u' }}" data-lobby="{% url 'live:lobby' turn.event_id %}"></p>
     <script defer src="{% static 'js/live-picker.js' %}"></script>
   {% endif %}
-  <h1 class="h5 text-center mt-3 text-break clearfix">{{ turn.category }}</h1>
+  <h1 class="h5 text-center mt-3 text-break clearfix" data-pan="vibe"><span>{{ turn.category }}</span></h1>
   <p class="text-muted text-center" data-search-help>{% if remote %}Search Spotify.{% else %}Search the sample catalog.{% endif %} Propose one song.</p>
   <p role="status" data-picker-message></p>
   {% include "song_search.html" %}

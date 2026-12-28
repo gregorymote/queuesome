@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from . import spotify
 from .models import Play
-from .vibes import current_round, lock_category, offered, start_round
+from .vibes import current_round, lock_category, offered, selection_round, start_round
 
 
 def close_picks(turn):
@@ -66,16 +66,33 @@ def advance(event, turn, action):
         event.token_info = None
         event.save(update_fields=['ended', 'token_info'])
         return
-    if turn.phase == 'vibe' and turn.deadline and turn.deadline <= now:
-        choice = turn.proposals.order_by('?').first() or offered(turn).order_by('?').first()
-        if choice:
-            lock_category(turn, choice)
+    advance_selection(turn, now)
+    # Drawing is idempotent under the event lock. This also covers a timed
+    # fallback, an empty round, or a category added after the final pick.
+    following = None
+    if turn.position == 1 and turn.phase in ('ready', 'playing', 'results'):
+        following = selection_round(event)
+        if following == turn:
+            if turn.phase != 'playing':
+                start_round(event, previous=turn)
+            following = None
         else:
-            close_picks(turn)
-    if turn.phase == 'songs':
-        if ((turn.deadline and turn.deadline <= now)
-                or turn.songs.filter(selected=True).count() == turn.eligible_teams.count()):
-            close_picks(turn)
+            advance_selection(following, now)
+
+    if turn.phase == 'playing':
+        if now < turn.deadline:
+            if not event.sample:
+                sync_device(event, turn, now)
+            return
+        turn.phase = 'results'
+        turn.deadline = None
+        turn.save(update_fields=['phase', 'deadline'])
+        if following is None:
+            start_round(event, previous=turn)
+        else:
+            # Start a prepared second queue on this same tick, never earlier.
+            turn = following
+
     if turn.phase == 'ready' and action in ('tick', 'play'):
         # A failed first command must roll back the playback clock, but keep
         # the timeout choices so another attempt cannot redraw the picks.
@@ -86,17 +103,19 @@ def advance(event, turn, action):
                     sync_device(event, turn, now)
         except spotify.ERRORS as error:
             return error
-    elif turn.phase == 'playing':
-        if not event.sample:
-            # The last commanded item is persisted, so refreshes don't replay it.
-            sync_device(event, turn, now)
-        if now >= turn.deadline:
-            turn.phase = 'results'
-            turn.deadline = None
-            turn.save(update_fields=['phase', 'deadline'])
-    # The event lock and turn ID guard against repeated ticks from host tabs.
-    if turn.phase == 'results' and turn.position == 1:
-        start_round(event, previous=turn)
+
+
+def advance_selection(turn, now):
+    if turn.phase == 'vibe' and turn.deadline and turn.deadline <= now:
+        choice = turn.proposals.order_by('?').first() or offered(turn).order_by('?').first()
+        if choice:
+            lock_category(turn, choice)
+        else:
+            close_picks(turn)
+    if turn.phase == 'songs':
+        if ((turn.deadline and turn.deadline <= now)
+                or turn.songs.filter(selected=True).count() == turn.eligible_teams.count()):
+            close_picks(turn)
 
 
 def sync_device(event, turn, now):
@@ -146,6 +165,10 @@ def display_state(event, turn, member=None):
     if event.ended or (turn and turn.phase == 'results'):
         context.update(results(event))
     elif turn:
+        if turn.position == 1 and turn.phase in ('ready', 'playing'):
+            upcoming = selection_round(event)
+            if upcoming != turn:
+                context['upcoming'] = upcoming
         current = playing(turn, timezone.now())
         context['playing'] = current
         if member and turn.position > 1 and turn.phase != 'playing':

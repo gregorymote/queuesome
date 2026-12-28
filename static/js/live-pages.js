@@ -1,13 +1,13 @@
 // Keep the current task and page when polling replaces a list.
 (() => {
-    const main = document.querySelector('.participant');
+    const main = document.querySelector('.participant, [data-host-dashboard]');
     const pages = new Map();
     let browsing = false;
     let round;
     function paginate(list, key) {
         const items = [...list.children].filter(item => !item.hasAttribute('data-filtered'));
         const compact = innerHeight < 700;
-        const size = list.matches('.live-vibes') ? (compact ? 4 : 6)
+        const size = list.matches('.live-vibes') ? (compact ? 3 : 5)
             : list.matches('[data-roster]') ? (compact ? 4 : 6)
             : list.matches('[data-matches]') && innerHeight < 460 ? 1
             : list.closest('.scores') ? (compact ? 3 : 5)
@@ -58,15 +58,17 @@
             }
         }
         main.querySelectorAll('[data-pages]').forEach((list, i) => {
-            const key = list.closest('form')?.dataset.choice || i;
+            const key = list.closest('form')?.dataset.choice || list.closest('[data-score-panel]')?.id || i;
             paginate(list, key);
         });
     }
     main.addEventListener('click', event => {
         const tabs = event.target.closest('[data-score-tabs]');
         if (tabs && event.target.matches('button')) {
-            main.querySelector('[data-round-picks]').hidden = event.target === tabs.lastElementChild;
-            main.querySelector('.scores').hidden = event.target === tabs.firstElementChild;
+            const target = event.target.getAttribute('aria-controls');
+            for (const panel of main.querySelectorAll('[data-score-panel]')) {
+                panel.hidden = panel.id !== target;
+            }
             for (const button of tabs.children) {
                 const active = button === event.target;
                 button.setAttribute('aria-pressed', active);

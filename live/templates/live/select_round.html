@@ -1,0 +1,9 @@
+  {% if turn.deadline %}<p class="badge rounded-pill bg-dark px-3 py-2" data-deadline="{{ turn.deadline|date:'U.u' }}"></p>{% endif %}
+  {% if member %}
+    {% include "live/selection.html" %}
+    {% if turn.category %}{% include "live/team_songs.html" %}{% endif %}
+  {% else %}
+    {% include "live/status.html" %}
+    {% include "live/progress.html" %}
+    {% if turn.phase == "ready" %}<p>{% if upcoming %}Picks ready{% else %}Starting playback…{% endif %}</p>{% endif %}
+  {% endif %}

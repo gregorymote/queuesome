@@ -7,6 +7,9 @@ Semantic Versioning once releases resume.
 
 ### Added
 
+- Let teams choose the next Live vibe and songs during playback. Use traditional
+  category cards, page phone standings, pan long titles and center the Spotify
+  icon below the TV cover.
 - Manage Live team codes with private host labels and member counts. Remove
   unused codes or close and reopen joining without losing team history.
 - Share team-specific lobby QR invites, pick a team emoji and allow one

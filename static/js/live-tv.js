@@ -18,10 +18,12 @@
         if (event.key === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey) fullscreen();
     });
 
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     function fit(element) {
         element.style.fontSize = '';
+        if (element.hasAttribute('data-pan') && !reduced.matches) return;
         let size = parseFloat(getComputedStyle(element).fontSize);
-        while (size > 12 && element.scrollHeight > element.clientHeight + size * .28) {
+        while (size > 12 && element.scrollHeight > element.clientHeight + (element.hasAttribute('data-pan') ? 1 : size * .28)) {
             size *= .92;
             element.style.fontSize = size + 'px';
         }
@@ -110,5 +112,6 @@
     setInterval(progress, 500);
     const refit = () => state.querySelectorAll('[data-fit]').forEach(el => { if (el.offsetHeight) fit(el); });
     window.addEventListener('resize', refit);
+    reduced.addEventListener('change', refit);
     document.fonts.ready.then(refit);
 })();

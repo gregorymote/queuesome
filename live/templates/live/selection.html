@@ -32,9 +32,9 @@
           <input type="hidden" name="action" value="propose">
           <div class="categories live-vibes" data-pages>
             {% for choice in choices %}
-              <label class="card1">
-                <input type="radio" name="category" value="{{ choice.pk }}" required>
-                <span class="card1__title">{{ choice.display }}</span>
+              <label class="card1 text-center">
+                <input class="visually-hidden" type="radio" name="category" value="{{ choice.pk }}" required>
+                <span class="card1__title h5">{{ choice.display }}</span>
                 {% if choice.description %}<small>{{ choice.description }}</small>{% endif %}
               </label>
             {% endfor %}

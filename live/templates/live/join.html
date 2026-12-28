@@ -1,7 +1,7 @@
 {% extends "live/base.html" %}
 {% block meta %}<title>Join a team · queuesome live</title>{% endblock %}
 {% block page_content %}
-<main class="container form-width">
+<main class="container form-width live-join">
   {% if team.name %}
     <h1 class="h3 text-break">Join {{ team.name }} {{ team.emoji }}</h1>
   {% elif team %}

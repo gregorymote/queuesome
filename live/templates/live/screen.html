@@ -1,15 +1,35 @@
 {% if ended or turn.phase == "results" %}
   {% include "live/results.html" %}
+{% elif upcoming %}
+  {% if member %}
+    {% if upcoming.phase == 'vibe' and not choices %}
+      <p class="text-center mb-1">Up next · {{ upcoming.chooser.name }} is choosing the vibe.</p>
+    {% elif waiting %}
+      <p class="text-center mb-1">The next lineup is set.</p>
+    {% elif pick or upcoming.phase == 'ready' %}
+      <p class="text-center mb-1">Round {{ upcoming.position }} · {% if pick %}Pick submitted{% else %}Picks closed{% endif %}</p>
+    {% else %}
+      <details data-upcoming="{{ upcoming.pk }}">
+        <summary class="btn button-black mb-2">
+          <span>Round {{ upcoming.position }} · {% if choices and proposals and member.is_captain %}Choose team vibe{% elif choices %}Curate the Vibe{% elif songs %}Team proposals{% else %}Pick a song{% endif %}</span>
+          <span>‹ Back to now playing</span>
+        </summary>
+        {% include "live/select_round.html" with turn=upcoming %}
+      </details>
+    {% endif %}
+  {% else %}
+    <section class="card p-2 mb-2">
+      <strong>Up next · Round {{ upcoming.position }}</strong>
+      {% include "live/select_round.html" with turn=upcoming %}
+    </section>
+  {% endif %}
+  {% if turn.phase == 'playing' %}
+    {% include "live/now.html" %}
+  {% else %}
+    <p>Starting playback…</p>
+  {% endif %}
 {% elif turn.phase == "playing" %}
   {% include "live/now.html" %}
 {% else %}
-  {% if turn.deadline %}<p class="badge rounded-pill bg-dark px-3 py-2" data-deadline="{{ turn.deadline|date:'U.u' }}"></p>{% endif %}
-  {% if member %}
-    {% include "live/selection.html" %}
-    {% if turn.category %}{% include "live/team_songs.html" %}{% endif %}
-  {% else %}
-    {% include "live/status.html" %}
-    {% include "live/progress.html" %}
-    {% if turn.phase == "ready" %}<p>Starting playback…</p>{% endif %}
-  {% endif %}
+  {% include "live/select_round.html" %}
 {% endif %}

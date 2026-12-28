@@ -3,7 +3,7 @@
 {% elif pick %}
   <div class="card p-3 border-success mb-3" data-picked>
     <h3 class="h5">Pick submitted</h3>
-    <strong>{{ pick.title }}</strong> {{ pick.artist }}
+    <strong data-pan="song"><span>{{ pick.title }}</span></strong> {{ pick.artist }}
   </div>
 {% else %}
   {% url 'live:songs' member.event_id turn.pk as picker %}
@@ -22,7 +22,7 @@
           {% if member.is_captain %}<input type="radio" name="result" value="{{ song.track_id }}" required>{% endif %}
           {% if song.art %}<img width="44" height="44" class="rounded" src="{{ song.art }}" alt="">{% endif %}
           <span>
-            <strong class="d-block">{{ song.title }}</strong>{{ song.artist }}
+            <strong class="d-block" data-pan="song"><span>{{ song.title }}</span></strong>{{ song.artist }}
             {% if song.proposed_by_id == member.pk %}<small class="d-block fw-bold">Your proposal</small>{% endif %}
           </span>
         </label>

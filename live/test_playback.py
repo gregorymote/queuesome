@@ -320,3 +320,63 @@ class PlaybackTests(PartyFixture, TestCase):
             self.turn = self.event.rounds.last()
             self.control('end')
             stop.assert_called_once_with(self.event, 'coast')
+
+    def test_next_team_can_finish_selection_before_current_queue_ends(self):
+        self.lock_vibe()
+        beach = Library.objects.create(name='Beach', visible=True)
+        self.select(self.captain, 'coast')
+        self.assertEqual(self.event.rounds.count(), 1)
+        self.select(self.rival, 'orbit')
+        following = self.event.rounds.last()
+        self.assertEqual(following.position, 2)
+        self.assertNotEqual(following.chooser, self.turn.chooser)
+        leader = self.captain if following.chooser == self.team else self.rival
+        self.assertContains(leader.get(self.lobby), 'Nominate vibe')
+        self.control('tick')
+        self.control('tick')
+        self.assertEqual(self.event.rounds.last().pk, following.pk)
+        first, last = self.turn.plays.all()
+        page = Client().get(self.tv)
+        self.assertContains(page, first.title)
+        self.assertContains(page, following.chooser.name)
+        self.assertContains(page, 'Nominate a vibe')
+        self.assertContains(leader.get(self.lobby), 'data-playing')
+        self.assertContains(leader.get(self.lobby), 'Nominate vibe')
+        self.assertContains(self.client.get(self.host), following.chooser.name)
+        for action in ('propose', 'lock'):
+            leader.post(self.lobby + f'vibe/{following.pk}/', {'action': action, 'category': beach.pk})
+        self.songs = self.lobby + f'songs/{following.pk}/'
+        for guest in (self.captain, self.rival):
+            self.assertContains(guest.get(self.lobby), 'Find a song')
+            self.assertContains(guest.get(self.lobby), 'Beach')
+            self.select(guest, 'rain')
+        following.refresh_from_db()
+        self.assertEqual(following.phase, 'ready')
+        self.control('tick')
+        self.assertFalse(following.plays.exists())
+        page = Client().get(self.tv)
+        self.assertContains(page, 'Road trip')
+        self.assertContains(page, 'Beach')
+        self.assertNotContains(page, following.songs.first().title)
+        voter = self.captain if first.track_id == 'orbit' else self.rival
+        self.assertEqual(voter.post(self.lobby + f'like/{first.pk}/').status_code, 302)
+        self.assertEqual(first.likes.count(), 1)
+        with patch('django.utils.timezone.now', return_value=last.ends_at):
+            self.control('tick')
+            self.control('tick')
+            self.turn.refresh_from_db()
+            self.assertEqual(self.turn.phase, 'results')
+            self.assertEqual(following.plays.get().starts_at, last.ends_at)
+            self.assertContains(Client().get(self.tv), 'Fan totals')
+            self.assertEqual(voter.post(self.lobby + f'like/{first.pk}/').status_code, 403)
+
+    def test_timeout_also_opens_next_vibe_during_playback(self):
+        self.lock_vibe()
+        Library.objects.create(name='Beach', visible=True)
+        self.propose(self.member)
+        self.turn.refresh_from_db()
+        with patch('django.utils.timezone.now', return_value=self.turn.deadline):
+            self.control('tick')
+            self.assertEqual(self.event.rounds.last().position, 2)
+            self.assertContains(self.client.get(self.host), 'data-playing')
+            self.assertContains(Client().get(self.tv), 'Nominate a vibe')

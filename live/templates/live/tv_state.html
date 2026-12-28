@@ -17,14 +17,14 @@
         </a>
       {% endif %}
       {% include "live/tv_deck.html" %}
-      <h2 data-fit>{{ playing.title }}</h2>
+      <h2 data-fit data-pan="song"><span>{{ playing.title }}</span></h2>
       <p class="artist" data-fit>{{ playing.artist }}</p>
       <div class="timeline"><time data-elapsed>0:00</time><progress max="1" value="0" aria-label="Playback"></progress><time data-duration></time></div>
     </section>
   {% elif turn.category %}
     <section class="feature">
       <div class="label">Round {{ turn.position }} · {{ turn.chooser.name }}'s vibe</div>
-      <h2 data-fit>{{ turn.category }}</h2>
+      <h2 data-fit data-pan="vibe"><span>{{ turn.category }}</span></h2>
       <p class="count">{{ submitted }} of {{ total }} teams submitted</p>
       <progress value="{{ submitted }}" max="{{ total }}" aria-label="Team picks"></progress>
     </section>
@@ -58,11 +58,26 @@
           {% endfor %}
         </div>
       </section>
+    {% elif upcoming %}
+      <section class="panel spotlight">
+        <h3>Up next · Round {{ upcoming.position }}</h3>
+        {% if upcoming.phase == 'vibe' %}
+          <h2 data-fit>{{ upcoming.chooser.emoji }} {{ upcoming.chooser.name }}</h2>
+          <p>Nominate a vibe on your phone. Your captain confirms it.</p>
+        {% elif upcoming.category %}
+          <h2 data-fit data-pan="vibe"><span>{{ upcoming.category }}</span></h2>
+          {% if upcoming.phase == 'songs' %}
+            <p>Find a song on your phone</p>
+            {% include "live/progress.html" %}
+          {% else %}<p>Next picks locked</p>{% endif %}
+        {% else %}<p>Selection closed</p>{% endif %}
+        {% if upcoming.deadline %}<strong data-deadline="{{ upcoming.deadline|date:'U.u' }}"></strong>{% endif %}
+      </section>
     {% elif not ended and turn.phase != 'results' and turn.phase != 'vibe' %}
       <section class="panel spotlight">
         {% if playing %}
           <h3>Round {{ turn.position }} · The vibe</h3>
-          <h2 data-fit>{{ turn.category }}</h2>
+          <h2 data-fit data-pan="vibe"><span>{{ turn.category }}</span></h2>
           {% if playing.twosome %}<p>Queuesome Twosome</p>{% endif %}
           <p>♥ Like your favorites on your phone.</p>
         {% elif turn.phase == 'playing' %}
@@ -79,12 +94,12 @@
       {% for round, tracks in reveals %}
         <section class="panel">
           <h3>Round {{ round.position }} · Picks</h3>
-          <h4 data-fit>{{ round.category }}</h4>
+          <h4 data-fit data-pan="vibe"><span>{{ round.category }}</span></h4>
           <div class="rows" data-paginate>
             {% for song, teams in tracks %}
               <div class="pick">
                 {% include "live/result_art.html" %}
-                <div><b data-fit>{{ song.title }} · {{ song.artist }}</b><small data-fit>{{ teams }}{% if song.twosome %} · Twosome (+0){% endif %}</small></div>
+                <div><b data-fit data-pan="song"><span>{{ song.title }} · {{ song.artist }}</span></b><small data-fit>{{ teams }}{% if song.twosome %} · Twosome (+0){% endif %}</small></div>
                 <strong>♥ {{ song.votes }}</strong>
               </div>
             {% empty %}<p>No songs submitted</p>{% endfor %}
@@ -109,7 +124,7 @@
   {% elif playing %}
     <div class="vibe">
       <small>Round {{ turn.position }}</small>
-      <b data-fit>{{ turn.category }}</b>
+      <b data-fit data-pan="vibe"><span>{{ turn.category }}</span></b>
     </div>
   {% elif turn.phase == 'results' %}
     <span>Round {{ turn.position }} of 2</span>

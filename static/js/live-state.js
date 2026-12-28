@@ -74,6 +74,9 @@
                             candidate.form.dataset.choice === form.dataset.choice) candidate.checked = true;
                     }
                 }
+                const open = state.querySelector('[data-upcoming][open]');
+                const upcoming = template.querySelector('[data-upcoming]');
+                if (open && upcoming?.dataset.upcoming === open.dataset.upcoming) upcoming.open = true;
                 state.replaceChildren(...template.childNodes);
                 previous = next;
             }

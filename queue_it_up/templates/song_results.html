@@ -8,7 +8,7 @@
       <input type="radio" required name="result" value="{{ track.track_id }}">
       <img class="artwork rounded" alt="" src="{% if track.art %}{{ track.art }}{% else %}{% static 'images/reel2_black.png' %}{% endif %}">
       <span data-track-text>
-        <strong class="d-block">{{ track.title }}</strong>
+        <strong class="d-block" data-pan="song"><span>{{ track.title }}</span></strong>
         {{ track.artist }}
       </span>
     </label>

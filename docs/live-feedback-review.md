@@ -20,6 +20,6 @@ This review covers the personal-party rehearsal on the Live feature branch. The 
 ## Still open
 
 - Verify on a real phone and cast display with an authorized Spotify account. Check background tab timing, keyboard behavior, device changes, playback restrictions, album artwork and the two-round handoff. The local sample and mocked device tests cannot verify these.
-- This rehearsal has two sequential rounds and event-specific codes. Later work includes reusable printable codes, registration limits and closure, captain transfer, spectators, proposal upvotes and normalized team scores alongside fan totals.
-- Later hosting work includes more rounds with a full fair rotation, custom pools, optional preselection, host intervention on missed turns, overlapping 30/70 selection windows, live duration estimates, moderation and saved setups.
+- This rehearsal has two rounds with overlapping selection and playback and event-specific codes. Later work includes reusable printable codes, registration limits and closure, captain transfer, spectators, proposal upvotes and normalized team scores alongside fan totals.
+- Later hosting work includes more rounds with a full fair rotation, custom pools, optional preselection, host intervention on missed turns, dynamic 30/70 selection windows, live duration estimates, moderation and saved setups.
 - The interactive pre-party jukebox and independent accounts are separate follow-ups. Casting currently uses the browser's tab sharing. No native receiver, venue branding uploads or paid infrastructure are required for this rehearsal.

@@ -11,7 +11,7 @@ from utils.song_search import SampleCatalog, SpotifyCatalog, Track
 from . import spotify
 
 from .models import Event
-from .vibes import SONG_WINDOW, current_round
+from .vibes import SONG_WINDOW, current_round, selection_round, start_round
 
 catalog = SampleCatalog()
 
@@ -42,7 +42,7 @@ def resolve_track(member, turn, result):
 
 
 def song_round(member, round_id):
-    turn = current_round(member.event)
+    turn = selection_round(member.event)
     if (member.event.ended or not turn or turn.pk != round_id or turn.phase != 'songs'
             or (turn.deadline and timezone.now() >= turn.deadline)):
         raise PermissionDenied
@@ -91,6 +91,7 @@ def submit_song(member, round_id, action, track_id):
             turn.phase = 'ready'
             turn.deadline = None
             turn.save(update_fields=['phase', 'deadline'])
+            start_round(member.event, previous=turn)
     else:
         raise ValidationError('Choose a song your team proposed.')
     return turn
@@ -99,6 +100,7 @@ def submit_song(member, round_id, action, track_id):
 def audience_context(event):
     turn = current_round(event)
     context = display_state(event, turn)
+    turn = context.get('upcoming') or turn
     if turn and turn.category:
         context.update(
             submitted=turn.songs.filter(selected=True).count(),

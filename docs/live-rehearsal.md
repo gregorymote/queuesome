@@ -38,7 +38,12 @@ playback. A suspended browser can delay transitions. Use a laptop for hosting.
    The last Spotify track can continue after voting closes until the new
    queue starts or the track ends naturally.
 6. Check the TV for the next team and the previous picks with thumbnails.
-   Round two starts automatically if another category is available.
+   When the last team locks its first pick or the timer closes picks, the
+   next team can choose an unused vibe immediately. Open the round two
+   prompt, return to Now Playing to Like the current song, then submit the
+   vibe. Both teams can pick ahead. The next queue waits for the current
+   playback window to end. Selection still allows five minutes for the vibe
+   and ten for songs during testing.
    Have both teams propose the same song and let one captain time out.
    Verify the Twosome plays once and gives no cumulative credit. Finish the
    party and compare fan totals across screens.

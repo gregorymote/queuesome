@@ -203,6 +203,7 @@ def lobby(request, event_id):
     member = get_member(request, event_id)
     turn = current_round(member.event)
     context = {'member': member, **display_state(member.event, turn, member)}
+    turn = context.get('upcoming') or turn
     if turn and turn.phase in ('songs', 'ready') and not member.event.ended:
         context.update(song_context(member, turn))
     elif turn and turn.phase == 'vibe' and not member.event.ended and turn.chooser_id == member.team_id:

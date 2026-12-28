@@ -16,12 +16,18 @@ SONG_WINDOW = timedelta(minutes=10)
 
 
 def current_round(event):
+    """The queue the host drives, including a queue awaiting Spotify."""
+    turns = event.rounds.filter(chooser__isnull=False).select_related('chooser')
+    return turns.filter(phase__in=('ready', 'playing')).first() or turns.last()
+
+
+def selection_round(event):
     return event.rounds.filter(chooser__isnull=False).select_related('chooser').last()
 
 
 def start_round(event, previous=None):
     """Called with the event locked so repeated starts keep the same draw."""
-    if event.ended or current_round(event) != previous:
+    if event.ended or (previous and previous.position != 1) or selection_round(event) != previous:
         return
     active = event.teams.filter(members__is_captain=True)
     chooser = draw_leader(active.exclude(pk=previous.chooser_id)) if previous else None
@@ -57,7 +63,7 @@ def lock_category(turn, choice):
 @transaction.atomic
 def submit_vibe(member, round_id, action, category):
     event = Event.objects.select_for_update().get(pk=member.event_id)
-    turn = current_round(event)
+    turn = selection_round(event)
     if event.ended or not turn or turn.pk != round_id or member.team_id != turn.chooser_id:
         raise PermissionDenied
     if turn.phase != 'vibe' or (turn.deadline and turn.deadline <= timezone.now()):

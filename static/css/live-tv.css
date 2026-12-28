@@ -42,7 +42,7 @@ header { border-bottom: var(--line); padding-bottom: 2.4vh; }
 .badge { gap: .55em; font-size: 1.9vh; }
 .badge::before { content: ""; width: .62em; height: .62em; border-radius: 50%; background: #80ffdc; }
 h1 { margin-left: auto; font-size: 3.6vh; letter-spacing: -.035em; }
-h1, footer span, .label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+h1, footer > span, .label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
 [data-fullscreen] { color: inherit; cursor: pointer; background: transparent; border: none; padding: .5vh; }
 [data-fullscreen] svg { display: block; width: 3.8vh; fill: none; stroke: currentColor; stroke-width: 2; }
 :fullscreen [data-fullscreen] { display: none; }
@@ -140,7 +140,7 @@ h4 { font-size: 3.2vh; max-height: 8vh; }
 .playback .deck { width: 35vh; }
 .playback h2 { font-size: 6.5vh; max-height: 14vh; }
 .artist { font-size: 3.5vh; max-height: 5vh; }
-.cover { display:flex; align-items:end; gap: 1vw; }
+.cover { display:flex; flex-direction: column; align-items:center; gap: .8vh; }
 .cover img { height: 25vh; }
 .cover .spotify { height: 4vh; }
 .timeline, .clock { font-variant-numeric: tabular-nums; }
@@ -197,7 +197,7 @@ footer { border-top: var(--line); padding-top: 1.8vh; font-size: 3.25vh; font-we
     content: "";
     position: absolute;
     z-index: -1;
-    inset: -1vh 2vh -1vh -2vh;
+    inset: -1vh -2vh 4vh;
     background: radial-gradient(ellipse at 10% 30%, var(--tone0, var(--violet)), transparent 72%),
                 radial-gradient(ellipse at 95% 18%, var(--tone1, var(--cyan)), transparent 70%),
                 radial-gradient(ellipse at 50% 90%, var(--tone2, var(--pink)), transparent 75%);

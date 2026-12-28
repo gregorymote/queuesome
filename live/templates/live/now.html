@@ -10,13 +10,13 @@
     {% else %}
       <img class="artwork-square" src="{% static 'images/reel2_black.png' %}" alt="">
     {% endif %}
-    <h2 class="h5 mt-3 mb-1">{{ playing.title }}</h2>
+    <h2 class="h5 mt-3 mb-1" data-pan="song"><span>{{ playing.title }}</span></h2>
     <p class="h6 song-color">{{ playing.artist }}</p>
     {% if playing.twosome %}<p>Queuesome Twosome</p>{% endif %}
     <progress aria-label="Playback" max="1" value="0"></progress>
     <div class="play-bar form-width d-flex align-items-center justify-content-between gap-3 px-3 py-2 {% if member %}fixed-bottom{% endif %}">
       <div class="text-start">
-        <h3 class="h5 mb-1">{{ turn.category }}</h3>
+        <h3 class="h5 mb-1" data-pan="vibe"><span>{{ turn.category }}</span></h3>
         <span class="song-color">{{ turn.chooser.emoji }} {{ turn.chooser.name }}</span>
       </div>
       {% if member %}

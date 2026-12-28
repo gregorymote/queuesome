@@ -1,32 +1,41 @@
 <h2 class="h4 mt-3">{% if ended %}Final standings{% else %}Round results{% endif %}</h2>
-{% if member %}
-  <div class="d-flex gap-2 mb-2" data-score-tabs>
-    <button type="button" class="btn button-black" aria-pressed="true">Picks</button>
-    <button type="button" class="btn button-white" aria-pressed="false">Fan totals</button>
+{% if reveals %}
+  <div class="d-flex gap-1 mb-2" data-score-tabs role="group" aria-label="Show results">
+    {% if ended %}
+      <button type="button" class="btn btn-sm button-black px-1" aria-controls="fan-totals" aria-pressed="true">Fan totals</button>
+      {% for round, tracks in reveals %}
+        <button type="button" class="btn btn-sm button-white px-1" aria-controls="picks-{{ round.position }}" aria-pressed="false">Round {{ round.position }}</button>
+      {% endfor %}
+    {% else %}
+      <button type="button" class="btn button-black" aria-controls="latest-picks" aria-pressed="true">Picks</button>
+      <button type="button" class="btn button-white" aria-controls="fan-totals" aria-pressed="false">Fan totals</button>
+    {% endif %}
   </div>
 {% endif %}
-<div data-round-picks>
 {% for round, tracks in reveals %}
-  {% if forloop.last or ended and not member %}
-    <h3 class="h5">{{ round.category }}</h3>
-    <div data-pages>
-    {% for song, teams in tracks %}
-      <div class="d-flex align-items-center text-start gap-2 py-2 border-bottom">
-        {% include "live/result_art.html" %}
-        <div class="flex-grow-1 text-break">
-          <strong class="d-block">{{ song.title }}</strong>
-          <small>{{ song.artist }} · {{ teams }}{% if song.twosome %} · Twosome (+0){% endif %}</small>
-        </div>
-        <span class="text-nowrap">{{ song.votes }} Like{{ song.votes|pluralize }}</span>
+  {% if forloop.last or ended %}
+    <section data-score-panel id="{% if ended %}picks-{{ round.position }}{% else %}latest-picks{% endif %}"{% if ended %} hidden{% endif %}>
+      <h3 class="h5" data-pan="vibe"><span>{{ round.category }}</span></h3>
+      <div data-pages>
+        {% for song, teams in tracks %}
+          <div class="d-flex align-items-center text-start gap-2 py-2 border-bottom">
+            {% include "live/result_art.html" %}
+            <div class="flex-grow-1 text-break">
+              <strong class="d-block" data-pan="song"><span>{{ song.title }}</span></strong>
+              <small>{{ song.artist }} · {{ teams }}{% if song.twosome %} · Twosome (+0){% endif %}</small>
+            </div>
+            <span class="text-nowrap">{{ song.votes }} Like{{ song.votes|pluralize }}</span>
+          </div>
+        {% empty %}<p>No songs submitted</p>{% endfor %}
       </div>
-    {% empty %}<p>No songs submitted</p>{% endfor %}
-    </div>
+    </section>
   {% endif %}
 {% endfor %}
-</div>
-{% if not member %}<h3 class="h5 mt-3">Fan totals</h3>{% endif %}
-<div data-pages class="scores" {% if member %}hidden{% endif %}>
-{% for team, score in totals %}
-  <div class="d-flex justify-content-between gap-2 mb-2"><span>{{ team }}</span><b class="text-nowrap">{{ score }} Like{{ score|pluralize }}</b></div>
-{% endfor %}
-</div>
+<section data-score-panel id="fan-totals"{% if reveals and not ended %} hidden{% endif %}>
+  {% if not reveals %}<h3 class="h5">Fan totals</h3>{% endif %}
+  <div data-pages class="scores">
+    {% for team, score in totals %}
+      <div class="d-flex justify-content-between gap-2 mb-2"><span class="text-break">{{ team }}</span><b class="text-nowrap">{{ score }} Like{{ score|pluralize }}</b></div>
+    {% endfor %}
+  </div>
+</section>

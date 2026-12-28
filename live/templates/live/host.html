@@ -1,7 +1,7 @@
 {% extends "live/base.html" %}
 {% block meta %}<title>Host · queuesome live</title>{% endblock %}
 {% block page_content %}
-<main class="container form-width">
+<main class="container form-width" data-host-dashboard>
   <small>Host view</small>
   <h1 class="h3 text-break">{{ event.name }}</h1>
   {% if not event.ended %}{% include "live/device.html" %}{% endif %}
@@ -31,6 +31,7 @@
     {% include "live/host_state.html" %}
   </div>
   {% load static %}
+  <script src="{% static 'js/live-pages.js' %}" defer></script>
   {% if event.sample %}
     <button hidden data-resume class="btn button-black">Resume audio</button>
     <script src="{% static 'js/live-audio.js' %}" defer></script>
