@@ -78,12 +78,22 @@ def host(request, event_id):
             return HttpResponseBadRequest('Use 40 characters or fewer.')
         save_with_join_code(Team(event=event, label=label), 'code')
         return redirect('live:host', event.pk)
+    context = audience_context(event)
+    turn = context['turn']
+    selection = context.get('upcoming') or turn
+    if turn and not event.ended:
+        context['selection'] = selection
+        if context.get('playing'):
+            context['track_count'] = turn.plays.count()
+        if selection.phase == 'songs':
+            context['eligible_ids'] = set(selection.eligible_teams.values_list('pk', flat=True))
+            context['submitted_ids'] = set(selection.songs.filter(selected=True).values_list('team_id', flat=True))
     return render_screen(request, 'host', {
         'event': event,
-        **audience_context(event),
+        **context,
         'teams': event.teams.annotate(size=Count('members')).order_by('pk'),
         'worker': settings.LIVE_WORKER_ENABLED and event.next_tick_at is not None,
-        'has_vibes': standard_vibes().exists(),
+        'has_vibes': not turn and standard_vibes().exists(),
         'tv_url': reverse('live:tv', args=[event.display_id]),
     })
 
@@ -198,7 +208,7 @@ def team_invite(request, event_id, team_id):
         Team, pk=team_id, event_id=event_id, closed=False, event__ended=False,
         event__host_id=request.session.get('live_host'),
     )
-    return render(request, 'live/host_invite.html', {'team': team, **invite_context(request, team)})
+    return render(request, 'live/invite.html', {'team': team, **invite_context(request, team)})
 
 
 @live_only

@@ -342,7 +342,14 @@ class PlaybackTests(PartyFixture, TestCase):
         self.assertContains(page, 'Nominate a vibe')
         self.assertContains(leader.get(self.lobby), 'data-playing')
         self.assertContains(leader.get(self.lobby), 'Nominate vibe')
-        self.assertContains(self.client.get(self.host), following.chooser.name)
+        dashboard = self.client.get(self.host)
+        self.assertContains(dashboard, following.chooser.name)
+        self.assertContains(dashboard, 'Now playing')
+        self.assertContains(dashboard, 'Track 1 of 2')
+        self.assertContains(dashboard, first.title)
+        self.assertNotContains(dashboard, last.title)
+        self.assertContains(dashboard, 'Picking ahead · Round 2')
+        self.assertContains(dashboard, 'data-track-time')
         for action in ('propose', 'lock'):
             leader.post(self.lobby + f'vibe/{following.pk}/', {'action': action, 'category': beach.pk})
         self.songs = self.lobby + f'songs/{following.pk}/'

@@ -1,6 +1,6 @@
 {% load static %}
 {% if event.sample %}
-  <p>Local rehearsal · Sample music plays on this tab.</p>
+  <p class="host-sample">Local rehearsal · Sample music plays on this tab.</p>
 {% else %}
   <section class="card p-3 mb-3 text-start border-start border-4 border-top-0 border-bottom-0 border-end-0 border-secondary" data-device-card data-speaker="{{ event.device_name }}"
            {% if event.token_info %}data-check="{% url 'live:device' event.pk %}"{% endif %}>

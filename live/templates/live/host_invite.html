@@ -1,9 +1,0 @@
-{% extends "live/base.html" %}
-{% block meta %}<title>Team invitation · queuesome live</title>{% endblock %}
-{% block page_content %}
-{% load static %}
-<script defer src="{% static 'js/live-teams.js' %}"></script>
-<main id="invite-team" class="container form-width text-center">
-  {% include "live/invite.html" %}
-</main>
-{% endblock %}

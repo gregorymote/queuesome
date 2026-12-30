@@ -1,3 +1,4 @@
+[data-host-actions] .btn { min-height: 44px; }
 .team-dialog {
     width: min(92vw, 24rem);
     margin: auto;
@@ -8,6 +9,7 @@
     text-align: left;
 }
 .team-dialog::backdrop { background: rgba(33, 30, 37, .52); }
+.team-dialog [data-copy] { background-color: black; }
 .emoji-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px,1fr)); }
 .emoji-grid .btn { padding: .25rem; min-height: 46px; }
 .emoji-grid .btn:hover, .emoji-grid [aria-pressed=true] { background: #ffe680; }
@@ -143,3 +145,21 @@
 .participant .live-vibes:has(:checked) .card1 { width: 100%; }
 .participant .live-vibes .card1__title { margin: .15em .35em; }
 .participant [data-my-vibes] h2 { text-align: center !important; }
+
+[data-host-tabs] .btn { padding-inline: .25rem; min-height: 44px; }
+[data-host-dashboard] [hidden] { display: none !important; }
+.host-track-info { min-width: 0; flex: 1; }
+#host-now progress { height: .5rem; width: 100%; accent-color: #211e25; }
+.host-track [data-track-time] { font-variant-numeric: tabular-nums; }
+.host-selection { background: #fff8d6; }
+.host-selection p { margin: .5rem 0 .25rem; font-size: .875rem; }
+[data-host-dashboard]:has([data-host-tabs]) [data-device-card][data-status="ready"] {
+    padding: .4rem .75rem !important;
+    margin-bottom: .5rem !important;
+}
+[data-host-dashboard]:has([data-host-tabs]) [data-status="ready"] [data-detail] { display: none; }
+.host-caption { font-size: .875rem; }
+[data-host-dashboard]:has([data-host-tabs]) .host-sample { display: none; }
+[data-host-dashboard]:has([data-host-tabs]) [data-host-actions] { margin-bottom: .5rem !important; }
+[data-host-dashboard] [data-notice]:empty { margin: 0; }
+#host-teams article { padding: .625rem !important; }

@@ -12,15 +12,19 @@
     }
     let previous = signature(state);
 
+    function remaining(end) {
+        const seconds = Math.max(0, Math.ceil(end - now()));
+        return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+
     function updateClock() {
         const clock = state.querySelector('[data-deadline]');
-        if (clock) {
-            const seconds = Math.max(0, Math.ceil(clock.dataset.deadline - now()));
-            clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
-        }
+        if (clock) clock.textContent = remaining(clock.dataset.deadline) + ' left';
         const item = state.querySelector('[data-playing]');
         if (item) {
             const {start, end} = item.dataset;
+            const time = item.querySelector('[data-track-time]');
+            if (time) time.textContent = remaining(end);
             item.querySelector('progress').value = (now() - start) / (end - start);
         }
         window.liveAudio?.sync(item, now());

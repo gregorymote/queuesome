@@ -10,8 +10,8 @@
         access.hidden = !row;
         const qr = form.querySelector('[data-host-invite]');
         qr.hidden = !row?.dataset.inviteUrl;
-        if (qr.hidden) qr.removeAttribute('href');
-        else qr.href = row.dataset.inviteUrl;
+        qr.dataset.url = row?.dataset.inviteUrl || '';
+        if (qr.hidden) invite.close();
         const help = form.querySelector('[data-help]');
         help.textContent = '';
         if (row) {
@@ -23,12 +23,39 @@
         }
     }
 
+    manage?.querySelector('[data-host-invite]').addEventListener('click', async event => {
+        const button = event.currentTarget;
+        const url = button.dataset.url;
+        const error = manage.querySelector('[role=alert]');
+        error.textContent = '';
+        button.disabled = true;
+        button.textContent = 'Loading QR code…';
+        try {
+            const response = await fetch(url, {redirect: 'error'});
+            if (!response.ok) throw Error();
+            const content = await response.text();
+            if (!manage.open || button.dataset.url !== url) return;
+            invite.querySelector('[data-invite-content]').innerHTML = content;
+            button.disabled = false;
+            button.focus();
+            invite.showModal();
+        } catch {
+            if (manage.open && button.dataset.url === url) {
+                error.textContent = 'Could not load the QR code. Check that joining is open and try again.';
+            }
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Show team QR code';
+        }
+    });
+    manage?.addEventListener('close', () => invite.close());
+
     function edit(row) {
         const form = manage.querySelector('form');
         form.setAttribute('action', row?.dataset.teamUrl || location.pathname);
         form.reset();
         form.elements.label.value = row?.dataset.label || '';
-        manage.querySelector('h2').textContent = row ? 'Code ' + row.dataset.code : 'Create team code';
+        manage.querySelector('h2').textContent = row ? 'Code ' + row.dataset.code : 'Add team';
         const save = form.querySelector('[value=label]');
         save.textContent = row ? 'Save label' : 'Create code';
         updateAccess(row);
@@ -57,9 +84,10 @@
     for (const button of document.querySelectorAll('[data-dismiss]')) {
         button.addEventListener('click', () => button.closest('dialog').close());
     }
-    invite?.querySelector('[data-copy]').addEventListener('click', async event => {
+    invite?.addEventListener('click', async event => {
+        const link = event.target.closest('[data-copy]');
+        if (!link) return;
         event.preventDefault();
-        const link = event.currentTarget;
         try {
             await navigator.clipboard.writeText(link.href);
             link.textContent = 'Copied!';
@@ -101,7 +129,7 @@
     showCode();
     new MutationObserver(() => {
         showCode();
-        if (!state.querySelector('[data-invite]')) invite?.close();
+        if (!manage && !state.querySelector('[data-invite]')) invite?.close();
         if (!state.querySelector('[data-emoji]')) emoji?.close();
         if (!state.querySelector('[data-add-team]')) manage?.close();
         if (manage?.open) {

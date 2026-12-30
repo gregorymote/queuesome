@@ -22,7 +22,7 @@ class TeamCodeTests(TestCase):
 
     def test_only_the_host_can_issue_codes_and_only_by_post(self):
         self.assertEqual(Client().post(self.host_url).status_code, 404)
-        self.assertContains(self.client.get(self.host_url), 'Create team code')
+        self.assertContains(self.client.get(self.host_url), 'Add team')
         self.assertFalse(self.event.teams.exists())
         self.assertRedirects(self.client.post(self.host_url), self.host_url)
         code = self.event.teams.get().code
@@ -77,8 +77,11 @@ class JoiningTests(TestCase):
         self.assertEqual(self.team.members.count(), 2)
         self.assertEqual(self.team.members.get(is_captain=True).name, 'Lee')
         lobby = self.guest.get(response.url)
-        for name in ('Bass', 'Lee', 'Sam', 'Captain'):
+        for name in ('Bass', 'Lee', 'Sam'):
             self.assertContains(lobby, name)
+        self.assertNotContains(lobby, '· Captain')
+        self.assertContains(lobby, 'aria-label="Team captain"', count=2)
+        self.assertContains(second.get(response.url), 'aria-label="Team captain"', count=1)
         self.assertNotContains(lobby, 'Other')
         self.assertEqual(Client().get(response.url).status_code, 404)
         self.assertContains(self.client.get(self.host_url), 'Bass')

@@ -41,7 +41,28 @@
         list.after(bar);
     }
 
+    let hostPanel = 'host-now';
+    let hostPhase;
+
+    function selectPanel(group, target) {
+        for (const button of group.children) {
+            const id = button.getAttribute('aria-controls');
+            const active = id === target;
+            document.getElementById(id).hidden = !active;
+            button.setAttribute('aria-pressed', String(active));
+            button.classList.toggle('button-black', active);
+            button.classList.toggle('button-white', !active);
+        }
+    }
+
     function render() {
+        const hostTabs = main.querySelector('[data-host-tabs]');
+        if (hostTabs) {
+            const phase = hostTabs.closest('[data-turn]').dataset.phase;
+            if (phase === 'results' && phase !== hostPhase) hostPanel = 'host-now';
+            hostPhase = phase;
+            selectPanel(hostTabs, hostPanel);
+        }
         const vibes = main.querySelector('[data-vibes]');
         if (vibes) {
             const id = vibes.querySelector('form').action;
@@ -63,18 +84,11 @@
         });
     }
     main.addEventListener('click', event => {
-        const tabs = event.target.closest('[data-score-tabs]');
+        const tabs = event.target.closest('[data-score-tabs], [data-host-tabs]');
         if (tabs && event.target.matches('button')) {
             const target = event.target.getAttribute('aria-controls');
-            for (const panel of main.querySelectorAll('[data-score-panel]')) {
-                panel.hidden = panel.id !== target;
-            }
-            for (const button of tabs.children) {
-                const active = button === event.target;
-                button.setAttribute('aria-pressed', active);
-                button.classList.toggle('button-black', active);
-                button.classList.toggle('button-white', !active);
-            }
+            if (tabs.hasAttribute('data-host-tabs')) hostPanel = target;
+            selectPanel(tabs, target);
         }
         if (event.target.closest('[data-change-vibe]')) {
             event.target.form.querySelector('input:checked').checked = false;

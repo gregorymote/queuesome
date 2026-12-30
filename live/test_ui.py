@@ -34,11 +34,65 @@ class ParticipantFlowTests(PartyFixture, TestCase):
         host = self.client.get(self.host)
         self.assertLess(host.content.index(b'Open TV display'), host.content.index(b'data-team-url'))
 
+    def test_active_host_separates_playback_teams_and_controls(self):
+        page = self.client.get(self.host, HTTP_X_LIVE_STATE='1')
+        self.assertContains(page, 'data-host-tabs')
+        self.assertContains(page, 'aria-controls="host-now" aria-pressed="true"')
+        self.assertContains(page, 'id="host-teams" hidden')
+        self.assertContains(page, 'id="host-controls" hidden')
+        self.assertContains(page, 'data-confirm')
+        self.assertContains(page, self.turn.chooser.name)
+        self.assertNotContains(self.member.get(self.lobby), 'data-host-tabs')
+        self.assertNotContains(self.client.get(self.tv), 'data-host-tabs')
+        self.lock_vibe()
+        self.propose(self.captain, 'coast')
+        self.captain.post(self.songs, {'action': 'lock', 'result': 'coast'})
+        page = self.client.get(self.host)
+        self.assertContains(page, '1 of 2 teams submitted')
+        self.assertContains(page, 'Rock · Picking')
+        self.assertContains(page, 'Jazz · Submitted')
+        self.assertNotContains(page, 'Coast Road')
+
+    def test_compact_host_actions_follow_live_readiness(self):
+        def refresh():
+            return self.client.get(self.host, HTTP_X_LIVE_STATE='1')
+
+        playing = refresh()
+        self.assertContains(playing, 'aria-label="Open TV display"')
+        self.assertNotContains(playing, 'data-start-party')
+        self.event.rounds.all().delete()
+        self.event.sample = False
+        self.event.save(update_fields=['sample'])
+        ready = refresh()
+        self.assertContains(ready, 'data-host-actions')
+        self.assertContains(ready, 'data-needs-device disabled')
+        self.assertContains(ready, 'data-start-party')
+        self.assertContains(ready, 'target="_blank"')
+        self.event.members.all().delete()
+        waiting = refresh()
+        self.assertNotContains(waiting, 'data-start-party')
+        self.assertContains(waiting, 'aria-label="Open TV display"')
+        self.event.ended = True
+        self.event.save(update_fields=['ended'])
+        self.assertNotContains(refresh(), 'data-host-actions')
+
+    def test_host_adds_teams_below_the_list_and_opens_invites_in_place(self):
+        page = self.client.get(self.host)
+        html = page.content.decode()
+        self.assertGreater(html.index('data-add-team'), html.rindex('</article>'))
+        self.assertContains(page, 'Add team')
+        self.assertContains(page, 'aria-controls="invite-team"')
+        self.assertContains(page, '<dialog id="invite-team"')
+        self.assertNotContains(page, '<a data-host-invite')
+        self.assertNotContains(page, 'data-team-qr')
+
     def test_host_can_show_team_qr_for_a_new_code_without_public_disclosure(self):
         unused = self.event.teams.get(name='')
         url = self.host + f'teams/{unused.pk}/invite/'
         self.assertEqual(self.member.get(url).status_code, 404)
         page = self.client.get(url)
+        self.assertTemplateUsed(page, 'live/invite.html')
+        self.assertNotContains(page, '<main')
         self.assertContains(page, 'data:image/svg+xml')
         self.assertContains(page, unused.code)
         self.assertNotContains(self.client.get(self.tv), unused.code)

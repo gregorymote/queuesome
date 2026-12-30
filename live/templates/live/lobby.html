@@ -7,7 +7,7 @@
 <main class="participant container form-width text-break">
   <div class="participant-meta d-flex justify-content-between gap-2 mb-2 text-muted">
     <small>{{ member.event.name }}</small>
-    <small>{{ member.name }}{% if member.is_captain %} · Captain{% endif %}</small>
+    <small>{{ member.name }}{% if member.is_captain %}&nbsp;{% include "live/captain.html" %}{% endif %}</small>
   </div>
   <p data-notice role="status" class="mb-0"></p>
   <div data-live-state>
