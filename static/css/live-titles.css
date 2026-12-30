@@ -1,0 +1,5 @@
+[data-pan] { display: block; min-width: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+    [data-pan] { overflow: hidden; }
+    [data-pan] > span { display: block; width: max-content; min-width: 100%; white-space: nowrap; }
+}

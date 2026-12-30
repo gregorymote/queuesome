@@ -21,6 +21,7 @@ from queue_it_up import views
 from start import views as start_views
 
 urlpatterns = [
+    path('live/', include('live.urls')),
     path('health/live', views.live, name='health_live'),
     path('health/ready', views.ready, name='health_ready'),
     path('admin/', admin.site.urls),

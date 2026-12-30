@@ -1,0 +1,51 @@
+{% load static %}
+{% if playing %}
+  <section class="host-track card p-2 mb-2 text-start" data-playing="{{ playing.pk }}" data-track="{{ playing.track_id }}"
+           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.ends_at|date:'U.u' }}">
+    <div class="d-flex justify-content-between host-caption mb-2">
+      <strong>Now playing</strong>
+      <span>Track {{ playing.position|add:1 }} of {{ track_count }}</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <div>
+        {% include "live/result_art.html" with song=playing %}
+        {% if playing.art %}<img class="d-block mx-auto mt-1" src="{% static 'images/Spotify_Icon_RGB_Green.png' %}" width="16" height="16" alt="Spotify">{% endif %}
+      </div>
+      <div class="host-track-info">
+        <h2 class="h5 mb-0" data-pan="song"><span>{{ playing.title }}</span></h2>
+        <small data-pan="artist"><span>{{ playing.artist }}</span></small>
+        <strong data-pan="vibe"><span>{{ turn.category }}</span></strong>
+      </div>
+    </div>
+    {% if playing.twosome %}<small>Queuesome Twosome</small>{% endif %}
+    <div class="d-flex align-items-center gap-2 mt-1">
+      <progress class="flex-grow-1" aria-label="Playback" max="1" value="0"></progress>
+      <small data-track-time></small>
+    </div>
+  </section>
+{% elif turn.phase == 'playing' or turn.phase == 'ready' %}
+  <p>Starting playback…</p>
+{% endif %}
+{% if selection.phase == 'vibe' or selection.phase == 'songs' %}
+  <section class="host-selection card p-2 text-start">
+    <div class="d-flex align-items-center justify-content-between gap-1 mb-2">
+      <strong class="host-caption">{% if upcoming %}Picking ahead · Round {{ selection.position }}{% elif selection.phase == 'vibe' %}Choosing a vibe{% else %}Picking songs{% endif %}</strong>
+      {% if selection.deadline %}<span class="badge rounded-pill bg-dark" data-deadline="{{ selection.deadline|date:'U.u' }}"></span>{% endif %}
+    </div>
+    {% if selection.phase == 'vibe' %}
+      <h2 class="h5 mb-0" data-pan="team"><span>{{ selection.chooser.emoji }} {{ selection.chooser.name }}</span></h2>
+      {% if upcoming %}<small>Choosing the vibe</small>{% endif %}
+    {% else %}
+      <h2 class="h5 mb-0" data-pan="vibe"><span>{{ selection.category }}</span></h2>
+      <small data-pan="team"><span>Chosen by {{ selection.chooser.emoji }} {{ selection.chooser.name }}</span></small>
+      {% include "live/progress.html" with turn=selection %}
+    {% endif %}
+  </section>
+{% elif selection.phase == 'ready' %}
+  <section class="host-selection card p-2 text-start">
+    <strong class="host-caption">Round {{ selection.position }} · Picks locked</strong>
+    {% include "live/progress.html" with turn=selection %}
+  </section>
+{% elif upcoming %}
+  <p class="host-caption">Round {{ upcoming.position }} · Picks closed</p>
+{% endif %}

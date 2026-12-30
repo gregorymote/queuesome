@@ -1,0 +1,4 @@
+{% if turn.category %}
+  <p>{{ submitted }} of {{ total }} teams submitted</p>
+  <progress value="{{ submitted }}" max="{{ total }}" aria-label="Team picks"></progress>
+{% endif %}

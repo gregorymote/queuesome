@@ -1,0 +1,3 @@
+{% for guest in member.team.members.all %}
+  <span class="lobby-user card"><span>{{ guest.name }}{% if guest.is_captain %}&nbsp;{% include "live/captain.html" %}{% endif %}</span></span>
+{% endfor %}

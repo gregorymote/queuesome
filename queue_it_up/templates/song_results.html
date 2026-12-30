@@ -1,0 +1,24 @@
+{% load static %}
+<form method="post" action="{{ request.path }}" class="mt-3" data-choice="propose">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="propose">
+  <div data-pages data-matches>
+  {% for track in tracks %}
+    <label class="pick-card" data-track>
+      <input type="radio" required name="result" value="{{ track.track_id }}">
+      <img class="artwork rounded" alt="" src="{% if track.art %}{{ track.art }}{% else %}{% static 'images/reel2_black.png' %}{% endif %}">
+      <span data-track-text>
+        <strong class="d-block" data-pan="song"><span>{{ track.title }}</span></strong>
+        {{ track.artist }}
+      </span>
+    </label>
+  {% endfor %}
+  </div>
+  <div data-track-preview hidden>
+    <div class="text-center live-track"></div>
+    <button type="button" class="btn button-white my-2" data-change-song>Change song</button>
+  </div>
+  {% if tracks == None %}<p>Spotify is unavailable. Try again or ask the host to reconnect.</p>
+  {% elif not remote or form.search.value %}<p data-empty role="status" {% if tracks %}hidden{% endif %}>No matches. Try another title or artist.</p>{% endif %}
+  {% if tracks %}<button class="btn button-black btn-lg pick-confirm">Propose song</button>{% endif %}
+</form>

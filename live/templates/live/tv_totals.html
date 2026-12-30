@@ -1,0 +1,8 @@
+<section class="panel">
+  <h3>Fan totals <span>♥ Likes</span></h3>
+  <div class="rows" data-paginate>
+    {% for team, score in totals %}
+      <div class="fan-total"><b data-fit>{{ team }}</b> <strong>· {{ score }} Like{{ score|pluralize }}</strong></div>
+    {% endfor %}
+  </div>
+</section>

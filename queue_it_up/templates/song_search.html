@@ -1,0 +1,10 @@
+{% load static %}
+{% if not remote %}<script src="{% static 'js/song-search.js' %}"></script>{% endif %}
+<div data-song-search {% if remote %}data-remote{% endif %}>
+  <form method="get" role="search">
+    <label class="visually-hidden" for="{{ form.search.id_for_label }}">Search songs or artists</label>
+    {{ form.search }}
+    {% if remote %}<noscript><button class="btn button-black mt-2">Search Spotify</button></noscript>{% else %}<noscript><button class="btn button-black">Search</button></noscript>{% endif %}
+  </form>
+  <div data-results>{% include "song_results.html" %}</div>
+</div>

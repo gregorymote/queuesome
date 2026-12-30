@@ -1,0 +1,90 @@
+{% if not ended %}
+  <div class="d-flex align-items-center gap-2 mb-3" data-host-actions>
+    <a class="btn button-white w-auto d-inline-flex align-items-center gap-2 text-nowrap"
+       href="{{ tv_url }}" target="_blank" rel="noreferrer" aria-label="Open TV display"
+       title="Open TV display in a new tab. Cast only that tab.">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="14" rx="2"/>
+        <path d="M8 21h8"/>
+      </svg>
+      TV display
+    </a>
+    {% if turn %}
+      <small class="text-muted ms-auto">Round {{ turn.position }}</small>
+    {% elif not has_vibes %}
+      <small class="text-muted text-start">No vibes available in the category library.</small>
+    {% elif event.members.exists %}
+      <form method="post" action="{% url 'live:start' event.id %}" data-start-party class="flex-grow-1 m-0">
+        {% csrf_token %}
+        <button class="btn button-black mb-0" {% if not event.sample %}data-needs-device disabled{% endif %}>Let's Go</button>
+      </form>
+    {% else %}
+      <small class="text-muted text-start">Start when a team joins.</small>
+    {% endif %}
+  </div>
+{% endif %}
+{% if worker and event.playback_error %}<p role="alert" class="text-danger">{{ event.playback_error }}</p>{% endif %}
+{% if turn %}
+  <div data-turn="{{ turn.pk }}" {% if worker %}data-worker{% endif %} data-phase="{% if ended %}ended{% else %}{{ turn.phase }}{% endif %}">
+    {% if ended %}
+      {% include "live/results.html" %}
+    {% else %}
+      <div data-host-tabs role="group" aria-label="Host views" class="d-flex gap-1 mb-2">
+        <button type="button" class="btn button-black" aria-controls="host-now" aria-pressed="true">Now</button>
+        <button type="button" class="btn button-white" aria-controls="host-teams" aria-pressed="false">Teams</button>
+        <button type="button" class="btn button-white" aria-controls="host-controls" aria-pressed="false">Controls</button>
+      </div>
+      <div id="host-now">
+        {% if turn.phase == 'results' %}
+          {% include "live/results.html" %}
+        {% else %}
+          {% include "live/host_now.html" %}
+        {% endif %}
+        {% if turn.phase == 'results' %}
+          {% if turn.position < event.round_count %}<p>No unused vibes remain.</p>{% endif %}
+          <button class="btn button-black btn-lg" data-command="end">Finish party</button>
+        {% endif %}
+      </div>
+      <section id="host-controls" hidden class="text-start card p-3">
+        <h2 class="h5">Hosting</h2>
+        <p>Cast only the TV tab. {% if worker and not event.sample %}Playback continues if you close this dashboard.{% else %}Keep this tab open for playback.{% endif %}</p>
+        {% if turn.phase != 'results' %}
+          <button class="btn btn-outline-danger" data-command="end" data-confirm>End party early</button>
+        {% else %}
+          <p>Finish the party from Now.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+{% endif %}
+{% if not ended %}
+  <section {% if turn %}id="host-teams" hidden{% endif %} class="text-start mb-3" aria-label="Team codes">
+    <h2 class="h5 mb-2">Team codes</h2>
+    {% if not turn %}<p class="text-muted">Give each team one code. Unused codes won’t hold up the party.</p>{% endif %}
+    <div {% if turn %}data-pages{% endif %}>
+    {% for team in teams %}
+      <article class="card mb-2 p-3" data-team-url="{% url 'live:manage_team' event.pk team.pk %}"
+               {% if not team.closed %}data-invite-url="{% url 'live:team_invite' event.pk team.pk %}"{% endif %}
+               data-label="{{ team.label }}" data-code="{{ team.code }}" data-size="{{ team.size }}"
+               {% if team.closed %}data-closed{% endif %}>
+        <div class="d-flex align-items-center gap-2">
+          <strong class="fs-4 font-monospace">{{ team.code }}</strong>
+          {% if team.closed %}<span class="badge bg-dark">Closed</span>
+          {% elif team.size %}<span class="badge bg-success">Active</span>
+          {% else %}<span class="badge bg-secondary">Unused</span>{% endif %}
+          <button type="button" class="btn button-white ms-auto w-auto" data-manage>Manage</button>
+        </div>
+        {% if team.label %}<b class="text-break">{{ team.label }}</b>{% endif %}
+        {% if team.size %}
+          <span class="text-break">{{ team.emoji }} {{ team.name }}{% if selection.phase == 'songs' and team.pk in eligible_ids %} · {% if team.pk in submitted_ids %}Submitted{% else %}Picking{% endif %}{% elif selection.phase == 'vibe' and team.pk == selection.chooser_id %} · Choosing vibe{% endif %} · {{ team.size }} member{{ team.size|pluralize }}</span>
+        {% endif %}
+      </article>
+    {% endfor %}
+    </div>
+    <button type="button" class="btn button-black btn-lg" data-add-team aria-haspopup="dialog">
+      <span aria-hidden="true">+</span> Add team
+    </button>
+  </section>
+{% else %}
+  <a href="{% url 'live:setup' %}">Back to Live</a>
+{% endif %}

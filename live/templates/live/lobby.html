@@ -1,0 +1,38 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Team lobby · queuesome live</title>{% endblock %}
+{% block page_content %}
+{% include "lobby_styles.html" %}
+{% load static %}
+<script defer src="{% static 'js/live-pages.js' %}"></script>
+<main class="participant container form-width text-break">
+  <div class="participant-meta d-flex justify-content-between gap-2 mb-2 text-muted">
+    <small>{{ member.event.name }}</small>
+    <small>{{ member.name }}{% if member.is_captain %}&nbsp;{% include "live/captain.html" %}{% endif %}</small>
+  </div>
+  <p data-notice role="status" class="mb-0"></p>
+  <div data-live-state>
+    {% include "live/lobby_state.html" %}
+  </div>
+  {% if not member.event.ended %}
+    <dialog id="team-emoji" class="team-dialog" aria-labelledby="emoji-title">
+      <h2 class="h4" id="emoji-title">Choose your team emoji</h2>
+      <form method="post" action="{% url 'live:emoji' member.event_id %}" data-team-action>
+        {% csrf_token %}
+        <div class="emoji-grid">
+          {% for icon in emojis %}<button name="emoji" value="{{ icon }}" class="btn fs-4">{{ icon }}</button>{% endfor %}
+        </div>
+        <p role="alert" class="text-danger"></p>
+        <button type="button" class="btn button-white" data-dismiss>Cancel</button>
+      </form>
+    </dialog>
+    {% if team_qr %}
+    <dialog id="invite-team" class="team-dialog text-center" aria-labelledby="invite-title">
+      {% include "live/invite.html" with team=member.team %}
+      <button type="button" class="btn button-white mt-2" data-dismiss>Done</button>
+    </dialog>
+    {% endif %}
+    <script src="{% static 'js/live-teams.js' %}" defer></script>
+  {% endif %}
+  <script src="{% static 'js/live-state.js' %}" defer></script>
+</main>
+{% endblock %}

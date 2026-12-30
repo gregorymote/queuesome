@@ -1,0 +1,6 @@
+{% if turn.category %}
+  <p>Round {{ turn.position }} · Chosen by {{ turn.chooser.name }}</p>
+  <h2 class="h5 text-center text-break" data-pan="vibe"><span>{{ turn.category }}</span></h2>
+{% elif turn %}
+  <p>{{ turn.chooser.name }} is choosing the vibe.</p>
+{% endif %}
