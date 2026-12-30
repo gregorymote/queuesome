@@ -1,13 +1,28 @@
 from django import forms
 from party.forms import CreateUserForm
 
+from utils.util_party import standard_vibes
 from .models import Event
 
 
 class PartyForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        available = standard_vibes().values('display').distinct().count()
+        # Existing links and older clients may still submit just a party name.
+        self.initial["round_count"] = max(1, min(5, available))
+        self.fields["round_count"] = forms.IntegerField(
+            label="Number of rounds",
+            min_value=1, max_value=max(1, min(32767, available)), required=False,
+            widget=forms.NumberInput(attrs={'class': 'form-control'}),
+        )
+
+    def clean_round_count(self):
+        return self.cleaned_data.get('round_count') or Event._meta.get_field('round_count').default
+
     class Meta:
         model = Event
-        fields = ['name']
+        fields = ['name', 'round_count']
         widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
         labels = {'name': 'Party name'}
 

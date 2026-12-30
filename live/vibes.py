@@ -16,7 +16,7 @@ SONG_WINDOW = timedelta(minutes=10)
 
 
 def current_round(event):
-    """The queue the host drives, including a queue awaiting Spotify."""
+    """The oldest unfinished queue, including a queue awaiting Spotify."""
     turns = event.rounds.filter(chooser__isnull=False).select_related('chooser')
     return turns.filter(phase__in=('ready', 'playing')).first() or turns.last()
 
@@ -27,11 +27,15 @@ def selection_round(event):
 
 def start_round(event, previous=None):
     """Called with the event locked so repeated starts keep the same draw."""
-    if event.ended or (previous and previous.position != 1) or selection_round(event) != previous:
+    if event.ended or (previous and previous.position >= event.round_count) or selection_round(event) != previous:
         return
     active = event.teams.filter(members__is_captain=True)
-    chooser = draw_leader(active.exclude(pk=previous.chooser_id)) if previous else None
-    chooser = chooser or draw_leader(active)
+    cycle = previous.cycle if previous else 1
+    picked = event.rounds.filter(cycle=cycle, chooser__isnull=False).values('chooser_id')
+    chooser = draw_leader(active, picked=picked)
+    if not chooser and previous:
+        cycle += 1
+        chooser = draw_leader(active, last=previous.chooser_id)
     if not chooser:
         return
     pool = list(standard_vibes().exclude(
@@ -41,12 +45,13 @@ def start_round(event, previous=None):
         return
     # Older local previews already saved two host-entered categories.
     turn, _ = event.rounds.update_or_create(
-        position=2 if previous else 1,
-        defaults={'chooser': chooser, 'category': '', 'phase': 'vibe',
+        position=previous.position + 1 if previous else 1,
+        defaults={'cycle': cycle, 'chooser': chooser, 'category': '', 'phase': 'vibe',
                   'deadline': timezone.now() + VIBE_WINDOW},
     )
-    turn.eligible_teams.set(event.teams.filter(members__is_captain=True))
+    turn.eligible_teams.set(active)
     turn.choices.set([pool[i] for i in draw_vibe_indices(len(pool))])
+    return turn
 
 
 def offered(turn):

@@ -1,0 +1,15 @@
+[run]
+branch = True
+include =
+    live/clock.py
+    live/playback.py
+    live/songs.py
+    live/vibes.py
+    live/teams.py
+    live/spotify.py
+    live/display.py
+    live/management/commands/live_clock.py
+
+[report]
+show_missing = True
+precision = 2

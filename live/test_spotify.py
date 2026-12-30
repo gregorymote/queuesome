@@ -134,6 +134,7 @@ class DeviceTests(TestCase):
         self.assertEqual(self.client.post(url).json(), {
             'status': 'ready', 'name': 'Kitchen', 'type': 'computer',
         })
+        self.assertEqual(self.client.post(url).json()['status'], 'ready')
         self.event.rounds.create(position=1)
         speaker['id'] = 'elsewhere'
         self.assertEqual(self.client.post(url).json()['status'], 'inactive')
@@ -195,3 +196,48 @@ class DeviceTests(TestCase):
         }
         spotify.stop(self.event, 'spotify:track:ours')
         player.pause_playback.assert_not_called()
+
+    def test_oauth_denial_and_exchange_failure_leave_host_disconnected(self):
+        from . import spotify
+        with patch('live.spotify.oauth') as oauth:
+            oauth.return_value.get_authorize_url.return_value = '/authorize/'
+            oauth.return_value.get_access_token.side_effect = spotify.RequestException()
+            for params in [{'error': 'access_denied'}, {'code': 'failed'}]:
+                self.client.post(self.host + 'connect/')
+                params['state'] = self.client.session['live_oauth']['state']
+                self.assertRedirects(self.client.get('/party/auth/', params), self.host)
+            self.event.refresh_from_db()
+            self.assertFalse(self.event.token_info)
+        with self.settings(CLIENT_ID=''):
+            self.assertEqual(self.client.post(self.host + 'connect/').status_code, 403)
+
+    @patch('live.spotify.client')
+    def test_device_race_and_unavailable_provider(self, build):
+        from . import spotify
+        url = self.host + 'device/'
+        self.assertEqual(self.client.post(url).json()['status'], 'reconnect')
+        self.authorize()
+        devices = build.return_value.devices
+        for error, status in [(spotify.SpotifyOauthError('expired', error='invalid_grant'), 'reconnect'),
+                              (spotify.RequestException(), 'retry')]:
+            devices.side_effect = error
+            self.assertEqual(self.client.post(url).json()['status'], status)
+
+        def start_during_check():
+            self.event.rounds.create(position=1)
+            return {'devices': [{'id': 'new', 'is_active': True}]}
+
+        devices.side_effect = start_during_check
+        self.assertEqual(self.client.post(url).json()['status'], 'retry')
+
+    @patch('live.spotify.client')
+    def test_stop_our_track_and_default_retry_delay(self, build):
+        from . import spotify
+        self.event.device_id = 'room'
+        player = build.return_value
+        player.current_playback.return_value = {
+            'device': {'id': 'room'}, 'item': {'uri': 'ours'}, 'is_playing': True,
+        }
+        spotify.stop(self.event, 'ours')
+        player.pause_playback.assert_called_once_with(device_id='room')
+        self.assertEqual(spotify.playback_failure(spotify.SpotifyException(500, -1, 'error'))[1], 10)

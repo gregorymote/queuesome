@@ -6,6 +6,9 @@ from utils.encrypted_fields import EncryptedTokenField
 
 
 class Event(models.Model):
+    round_count = models.PositiveSmallIntegerField(default=2, db_default=2)
+    next_tick_at = models.DateTimeField(null=True, db_index=True)
+    playback_error = models.CharField(max_length=255, blank=True, db_default='')
     sample = models.BooleanField(default=False)
     token_info = EncryptedTokenField(null=True)
     device_id = models.CharField(max_length=255, blank=True)
@@ -18,6 +21,7 @@ class Event(models.Model):
 
 
 class Round(models.Model):
+    cycle = models.PositiveSmallIntegerField(default=1, db_default=1)
     deadline = models.DateTimeField(null=True)
     phase = models.CharField(max_length=16, default="vibe")
     event = models.ForeignKey(Event, related_name='rounds', on_delete=models.CASCADE)

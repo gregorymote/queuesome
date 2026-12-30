@@ -7,6 +7,8 @@ Semantic Versioning once releases resume.
 
 ### Added
 
+- Choose the number of Live rounds, rotate category selection fairly and queue
+  several rounds ahead. Add an opt-in staging worker for independent playback.
 - Let teams choose the next Live vibe and songs during playback. Use traditional
   category cards, page phone standings, pan long titles and center the Spotify
   icon below the TV cover.

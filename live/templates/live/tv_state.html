@@ -60,7 +60,7 @@
       </section>
     {% elif upcoming %}
       <section class="panel spotlight">
-        <h3>Up next · Round {{ upcoming.position }}</h3>
+        <h3>Picking ahead · Round {{ upcoming.position }}</h3>
         {% if upcoming.phase == 'vibe' %}
           <h2 data-fit>{{ upcoming.chooser.emoji }} {{ upcoming.chooser.name }}</h2>
           <p>Nominate a vibe on your phone. Your captain confirms it.</p>
@@ -127,7 +127,7 @@
       <b data-fit data-pan="vibe"><span>{{ turn.category }}</span></b>
     </div>
   {% elif turn.phase == 'results' %}
-    <span>Round {{ turn.position }} of 2</span>
+    <span>Round {{ turn.position }} of {{ turn.event.round_count }}</span>
   {% else %}
     <span>{{ turn.chooser.name }} chose the vibe</span>
   {% endif %}

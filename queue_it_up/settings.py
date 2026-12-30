@@ -43,6 +43,8 @@ STATE = {
 HEROKU = ENVIRONMENT != 'development'
 STAGE = ENVIRONMENT == 'staging'
 QUEUESOME_LIVE_ENABLED = env_bool('QUEUESOME_LIVE_ENABLED')
+LIVE_WORKER_ENABLED = (ENVIRONMENT != 'production' and QUEUESOME_LIVE_ENABLED
+                       and env_bool('LIVE_WORKER_ENABLED'))
 DEBUG = env_bool('DJANGO_DEBUG', ENVIRONMENT == 'development')
 if ENVIRONMENT == 'production' and DEBUG:
     raise ImproperlyConfigured('DJANGO_DEBUG cannot be enabled in production.')

@@ -1,12 +1,15 @@
-"""Bounded transitions driven by the host tab. All deadlines use server time."""
+"""Bounded transitions shared by the worker and host. All deadlines use server time."""
 import random
 from collections import Counter
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, F
 from django.utils import timezone
+
+from utils.util_party import playback_seconds
+from utils.util_user import pick_points
 
 from . import spotify
 from .models import Play
@@ -35,9 +38,8 @@ def prepare_queue(turn, now):
     for index, song in enumerate(unique):
         count = counts[song.track_id]
         seconds = 15 if turn.event.sample else 60
-        duration = min(seconds * count, 180)
-        if song.duration_ms:
-            duration = min(duration, max(1, song.duration_ms // 1000 - 1))
+        duration = playback_seconds(song.duration_ms or None, seconds, count > 1,
+                                    budget=seconds * count)
         end = start + timedelta(seconds=duration)
         turn.plays.create(position=index, track_id=song.track_id, title=song.title,
                           artist=song.artist, art=song.art, starts_at=start,
@@ -50,7 +52,10 @@ def prepare_queue(turn, now):
 
 def playing(turn, now):
     if turn and turn.phase == 'playing':
-        return turn.plays.filter(starts_at__lte=now, ends_at__gt=now).first()
+        tracks = turn.plays.filter(starts_at__lte=now, ends_at__gt=now)
+        if turn.event.next_tick_at and not turn.event.sample:
+            tracks = tracks.filter(commanded=True)
+        return tracks.first()
 
 
 def advance(event, turn, action):
@@ -64,22 +69,26 @@ def advance(event, turn, action):
                 spotify.stop(event, last.track_id)
         event.ended = True
         event.token_info = None
-        event.save(update_fields=['ended', 'token_info'])
+        event.next_tick_at = None
+        event.playback_error = ''
+        event.save(update_fields=['ended', 'token_info', 'next_tick_at', 'playback_error'])
         return
-    advance_selection(turn, now)
-    # Drawing is idempotent under the event lock. This also covers a timed
-    # fallback, an empty round, or a category added after the final pick.
-    following = None
-    if turn.position == 1 and turn.phase in ('ready', 'playing', 'results'):
-        following = selection_round(event)
-        if following == turn:
-            if turn.phase != 'playing':
-                start_round(event, previous=turn)
-            following = None
-        else:
-            advance_selection(following, now)
-
+    # The newest round accepts picks independently of the oldest queued music.
+    latest = selection_round(event)
+    advance_selection(latest, now)
+    if latest.phase in ('ready', 'results'):
+        start_round(event, previous=latest)
+    turn = current_round(event)
     if turn.phase == 'playing':
+        if event.next_tick_at and not event.sample:
+            # A late wakeup or Spotify outage must not consume an unheard pick.
+            pending = turn.plays.filter(commanded=False)
+            first = pending.order_by('position').first()
+            if first and first.starts_at < now:
+                delay = now - first.starts_at
+                pending.update(starts_at=F('starts_at') + delay, ends_at=F('ends_at') + delay)
+                turn.deadline += delay
+                turn.save(update_fields=['deadline'])
         if now < turn.deadline:
             if not event.sample:
                 sync_device(event, turn, now)
@@ -87,11 +96,9 @@ def advance(event, turn, action):
         turn.phase = 'results'
         turn.deadline = None
         turn.save(update_fields=['phase', 'deadline'])
-        if following is None:
+        if turn == latest:
             start_round(event, previous=turn)
-        else:
-            # Start a prepared second queue on this same tick, never earlier.
-            turn = following
+        turn = current_round(event)
 
     if turn.phase == 'ready' and action in ('tick', 'play'):
         # A failed first command must roll back the playback clock, but keep
@@ -119,8 +126,8 @@ def advance_selection(turn, now):
 
 
 def sync_device(event, turn, now):
-    current = playing(turn, now)
-    if current and not current.commanded:
+    current = turn.plays.filter(starts_at__lte=now, ends_at__gt=now, commanded=False).first()
+    if current:
         spotify.play(event, current.track_id)
         current.commanded = True
         current.save(update_fields=['commanded'])
@@ -152,8 +159,8 @@ def results(event):
         songs = []
         for play in turn.plays.annotate(votes=Count('likes')).order_by('-votes', 'position'):
             ids = names[play.track_id]
-            if not play.twosome:
-                scores[ids[0]][1] += play.votes
+            for team_id in ids:
+                scores[team_id][1] += pick_points(play.twosome, play.votes)
             songs.append((play, ', '.join(scores[i][0] for i in ids)))
         rounds.append((turn, songs))
     totals = sorted((tuple(row) for row in scores.values()), key=lambda row: (-row[1], row[0]))
@@ -165,7 +172,7 @@ def display_state(event, turn, member=None):
     if event.ended or (turn and turn.phase == 'results'):
         context.update(results(event))
     elif turn:
-        if turn.position == 1 and turn.phase in ('ready', 'playing'):
+        if turn.phase in ('ready', 'playing'):
             upcoming = selection_round(event)
             if upcoming != turn:
                 context['upcoming'] = upcoming

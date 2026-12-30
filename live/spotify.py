@@ -138,3 +138,19 @@ def device(request, event_id):
     return JsonResponse({
         'status': 'ready', 'name': name, 'type': (speaker.get('type') or 'speaker').lower(),
     })
+
+
+def playback_failure(error):
+    message = 'Check your active Spotify device. Playback will retry automatically.'
+    delay = 10
+    if isinstance(error, SpotifyException):
+        if error.http_status == 403 or 'Restriction violated' in str(error.msg):
+            message = ('Spotify blocked playback. Play a song in Spotify on the selected '
+                       'device and check that the account supports playback control. '
+                       'We’ll retry automatically.')
+            delay = 20
+        elif error.http_status == 429:
+            retry = str(error.headers.get('Retry-After', ''))
+            delay = max(30, int(retry)) if retry.isdecimal() else 30
+            message = 'Spotify is busy. We’ll retry automatically.'
+    return message, delay

@@ -162,16 +162,17 @@ def check_duplicate(party, round_number, song):
         song.save()
 
 
+def playback_seconds(duration_ms, seconds, duplicate, *, budget=None):
+    limit = 180 if duplicate else seconds
+    if duration_ms is not None and duration_ms / 1000 < max(seconds, limit):
+        limit = duration_ms / 1000 - 5
+    if budget is not None:
+        return max(1, min(budget, limit))
+    return limit
+
+
 def get_song_length(song):
-    duration = song.duration / 1000
-    party = song.category.party
-    if duration < party.time or (song.duplicate and duration < 180):
-        length = duration - 5
-    elif song.duplicate:
-        length = 180 
-    else:
-        length = party.time
-    return length
+    return playback_seconds(song.duration, song.category.party.time, song.duplicate)
 
 
 def wait_for_song(song):

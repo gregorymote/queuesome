@@ -3,7 +3,7 @@
 {% elif upcoming %}
   {% if member %}
     {% if upcoming.phase == 'vibe' and not choices %}
-      <p class="text-center mb-1">Up next · {{ upcoming.chooser.name }} is choosing the vibe.</p>
+      <p class="text-center mb-1">Round {{ upcoming.position }} · {{ upcoming.chooser.name }} is choosing the vibe.</p>
     {% elif waiting %}
       <p class="text-center mb-1">The next lineup is set.</p>
     {% elif pick or upcoming.phase == 'ready' %}
@@ -19,7 +19,7 @@
     {% endif %}
   {% else %}
     <section class="card p-2 mb-2">
-      <strong>Up next · Round {{ upcoming.position }}</strong>
+      <strong>Picking ahead · Round {{ upcoming.position }}</strong>
       {% include "live/select_round.html" with turn=upcoming %}
     </section>
   {% endif %}

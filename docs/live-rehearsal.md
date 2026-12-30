@@ -1,11 +1,11 @@
 # Queuesome Live rehearsal
 
 Enable `QUEUESOME_LIVE_ENABLED=true` and apply migrations. Use a database
-with at least two visible, distinct, non-special categories. Keep the host
+with at least two visible, distinct, non-special categories. For [worker testing](live-worker.md), use the dedicated staging checklist. Otherwise keep the host
 tab open throughout. Its POST requests advance server deadlines and drive
 playback. A suspended browser can delay transitions. Use a laptop for hosting.
 
-1. Open `/live/` and create a new party. In development without Spotify
+1. Open `/live/` and create a new party with two rounds for this rehearsal. In development without Spotify
    credentials the host tab plays sample music. With credentials, Spotify
    is the default. Development also offers a sample checkbox.
 2. For Spotify, configure the existing client ID, client secret and registered
@@ -31,7 +31,7 @@ playback. A suspended browser can delay transitions. Use a laptop for hosting.
    Confirm a highlighted proposal separately as captain. A missed submission
    uses a random team proposal or skips that team when none exists.
 5. Playback starts automatically after all eligible teams submit or time expires.
-   Keep the host tab open. The rehearsal plays each track for
+   For [worker testing](live-worker.md), use the dedicated staging checklist. Otherwise keep the host tab open. The rehearsal plays each track for
    15 seconds. Spotify uses up to 60 seconds. Matching picks share one play
    capped by their combined allocation and 180 seconds. Each listener can
    Like each eligible track and tap again to remove the Like during its window.

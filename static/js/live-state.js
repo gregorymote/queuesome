@@ -36,7 +36,7 @@
         try {
             const turn = state.querySelector('[data-turn]');
             if (host && turn && turn.dataset.phase !== 'ended' &&
-                (command || (turn.dataset.phase !== 'results' && Date.now() >= retryAt))) {
+                (command || (!turn.hasAttribute('data-worker') && turn.dataset.phase !== 'results' && Date.now() >= retryAt))) {
                 const response = await fetch(host.dataset.control, {
                     method:'POST', redirect:'error',
                     headers:{'X-CSRFToken':host.querySelector('[name=csrfmiddlewaretoken]').value},

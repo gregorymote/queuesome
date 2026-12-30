@@ -1,9 +1,10 @@
+{% if worker and event.playback_error %}<p role="alert" class="text-danger">{{ event.playback_error }}</p>{% endif %}
 {% if turn %}
-  <div data-turn="{{ turn.pk }}" data-phase="{% if ended %}ended{% else %}{{ turn.phase }}{% endif %}">
+  <div data-turn="{{ turn.pk }}" {% if worker %}data-worker{% endif %} data-phase="{% if ended %}ended{% else %}{{ turn.phase }}{% endif %}">
     {% include "live/screen.html" %}
     {% if not ended %}
       {% if turn.phase == 'results' %}
-        {% if turn.position == 1 %}<p>No unused vibes remain.</p>{% endif %}
+        {% if turn.position < event.round_count %}<p>No unused vibes remain.</p>{% endif %}
         <button class="btn button-black btn-lg" data-command="end">Finish party</button>
       {% endif %}
     {% endif %}

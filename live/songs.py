@@ -86,12 +86,14 @@ def submit_song(member, round_id, action, track_id):
             art=track.art, duration_ms=track.duration_ms,
         )
     elif action == 'lock' and songs.filter(track_id=track_id).update(selected=True):
-        # The host tick owns playback. Finish selection under the event lock.
+        # Finalize selection under the event lock and wake a sleeping schedule.
         if turn.songs.filter(selected=True).count() == turn.eligible_teams.count():
             turn.phase = 'ready'
             turn.deadline = None
             turn.save(update_fields=['phase', 'deadline'])
             start_round(member.event, previous=turn)
+            if member.event.next_tick_at and not member.event.playback_error:
+                Event.objects.filter(pk=member.event_id).update(next_tick_at=timezone.now())
     else:
         raise ValidationError('Choose a song your team proposed.')
     return turn

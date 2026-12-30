@@ -29,7 +29,7 @@ class PartySetupTests(TestCase):
             self.assertContains(self.client.get(host_url), value)
         self.assertEqual(Client().get(host_url).status_code, 404)
 
-    def test_setup_only_asks_for_party_name_and_ignores_legacy_fields(self):
+    def test_setup_ignores_legacy_category_fields(self):
         setup = self.client.get('/live/')
         self.assertNotContains(setup, 'first_category')
         self.assertNotContains(setup, 'second_category')

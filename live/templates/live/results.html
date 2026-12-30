@@ -1,6 +1,6 @@
 <h2 class="h4 mt-3">{% if ended %}Final standings{% else %}Round results{% endif %}</h2>
 {% if reveals %}
-  <div class="d-flex gap-1 mb-2" data-score-tabs role="group" aria-label="Show results">
+  <div class="d-flex gap-1 mb-2 overflow-auto text-nowrap" data-score-tabs role="group" aria-label="Show results">
     {% if ended %}
       <button type="button" class="btn btn-sm button-black px-1" aria-controls="fan-totals" aria-pressed="true">Fan totals</button>
       {% for round, tracks in reveals %}

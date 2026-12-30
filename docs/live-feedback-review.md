@@ -6,7 +6,7 @@ This review covers the personal-party rehearsal on the Live feature branch. The 
 
 | Request | Behavior to check |
 | --- | --- |
-| Host setup and return | Name a party, resume from Live in the same browser session, open a separate TV tab and cast only that tab. The host keeps the dashboard active. |
+| Host setup and return | Name a party, resume from Live in the same browser session, open a separate TV tab and cast only that tab. The host keeps the dashboard active unless the Live worker is enabled for Spotify. |
 | Spotify readiness | Authorize with the host account. The device card updates automatically, blocks start without an active device and offers reconnect when authorization fails. Sample music is a development option. |
 | Team management | Create a code, add or edit a private label, view membership, open its QR from Manage, remove an unused code or close and reopen joining. Unused codes do not take turns or block playback. |
 | Join and invite | First person enters Team Name then Your Name and becomes captain. Others scan the team's QR and enter their name. A team can change its random emoji. The public TV QR opens general joining without sharing a team code. |
@@ -19,7 +19,7 @@ This review covers the personal-party rehearsal on the Live feature branch. The 
 
 ## Still open
 
-- Verify on a real phone and cast display with an authorized Spotify account. Check background tab timing, keyboard behavior, device changes, playback restrictions, album artwork and the two-round handoff. The local sample and mocked device tests cannot verify these.
-- This rehearsal has two rounds with overlapping selection and playback and event-specific codes. Later work includes reusable printable codes, registration limits and closure, captain transfer, spectators, proposal upvotes and normalized team scores alongside fan totals.
-- Later hosting work includes more rounds with a full fair rotation, custom pools, optional preselection, host intervention on missed turns, dynamic 30/70 selection windows, live duration estimates, moderation and saved setups.
+- Verify on a real phone and cast display with an authorized Spotify account. Check background tab timing, keyboard behavior, device changes, playback restrictions, album artwork and the multi-round handoff. The local sample and mocked device tests cannot verify these.
+- This rehearsal has configurable rounds with overlapping selection and playback and event-specific codes. Later work includes reusable printable codes, registration limits and closure, captain transfer, spectators, proposal upvotes and normalized team scores alongside fan totals.
+- Later hosting work includes custom pools, optional preselection, host intervention on missed turns, dynamic 30/70 selection windows, live duration estimates, moderation and saved setups.
 - The interactive pre-party jukebox and independent accounts are separate follow-ups. Casting currently uses the browser's tab sharing. No native receiver, venue branding uploads or paid infrastructure are required for this rehearsal.

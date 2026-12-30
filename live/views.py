@@ -82,6 +82,7 @@ def host(request, event_id):
         'event': event,
         **audience_context(event),
         'teams': event.teams.annotate(size=Count('members')).order_by('pk'),
+        'worker': settings.LIVE_WORKER_ENABLED and event.next_tick_at is not None,
         'has_vibes': standard_vibes().exists(),
         'tv_url': reverse('live:tv', args=[event.display_id]),
     })
@@ -130,7 +131,10 @@ def start(request, event_id):
             event.device_id = event.device_name = ""
             event.save(update_fields=["device_id", "device_name"])
             return redirect("live:host", event.pk)
-    start_round(event)
+    first = start_round(event)
+    if first and settings.LIVE_WORKER_ENABLED:
+        event.next_tick_at = first.deadline
+        event.save(update_fields=['next_tick_at'])
     return redirect('live:host', event.pk)
 
 
@@ -304,24 +308,15 @@ def control(request, event_id):
             )
             turn = current_round(event)
             if turn and not event.ended and str(turn.pk) == request.POST.get('turn'):
+                if settings.LIVE_WORKER_ENABLED and event.next_tick_at and action != 'end':
+                    return JsonResponse({'ok': True})
                 failure = advance(event, turn, action)
             else:
                 failure = None
         if failure:
             raise failure
     except spotify.ERRORS as error:
-        message = 'Check your active Spotify device. Playback will retry automatically.'
-        delay = 10
-        if isinstance(error, spotify.SpotifyException):
-            if error.http_status == 403 or 'Restriction violated' in str(error.msg):
-                message = ('Spotify blocked playback. Play a song in Spotify on the selected '
-                           'device and check that the account supports playback control. '
-                           'We’ll retry automatically.')
-                delay = 20
-            elif error.http_status == 429:
-                retry = str(error.headers.get('Retry-After', ''))
-                delay = max(30, int(retry)) if retry.isdecimal() else 30
-                message = 'Spotify is busy. We’ll retry automatically.'
+        message, delay = spotify.playback_failure(error)
         return JsonResponse({'error': message, 'retry_after': delay}, status=503)
     return JsonResponse({'ok': True})
 
