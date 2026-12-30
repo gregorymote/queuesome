@@ -41,6 +41,11 @@
       {% include "live/progress.html" with turn=selection %}
     {% endif %}
   </section>
+{% elif selection.phase == 'ready' %}
+  <section class="host-selection card p-2 text-start">
+    <strong class="host-caption">Round {{ selection.position }} · Picks locked</strong>
+    {% include "live/progress.html" with turn=selection %}
+  </section>
 {% elif upcoming %}
   <p class="host-caption">Round {{ upcoming.position }} · Picks closed</p>
 {% endif %}
