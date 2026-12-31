@@ -1,0 +1,35 @@
+{% if waiting %}
+  <p>Your team joins in the next round.</p>
+{% elif pick %}
+  <div class="card p-3 border-success mb-3" data-picked>
+    <h3 class="h5">Pick submitted</h3>
+    <strong data-pan="song"><span>{{ pick.title }}</span></strong> {{ pick.artist }}
+  </div>
+{% else %}
+  {% url 'live:songs' member.event_id turn.pk as picker %}
+  {% if not in_picker and not own_song and not songs %}<a class="btn button-black btn-lg" href="{{ picker }}">Find a song</a>{% endif %}
+  {% if songs %}
+    <h3 class="h5 mt-3">Team proposals</h3>
+    {% if not member.is_captain %}
+      <p>Your captain will submit the final pick.</p>
+    {% endif %}
+    <form method="post" data-choice="lock" action="{{ picker }}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="lock">
+      <div data-pages>
+      {% for song in songs %}
+        <label class="pick-card" {% if song.proposed_by_id == member.pk %}data-own-song{% endif %}>
+          {% if member.is_captain %}<input type="radio" name="result" value="{{ song.track_id }}" required>{% endif %}
+          {% if song.art %}<img width="44" height="44" class="rounded" src="{{ song.art }}" alt="">{% endif %}
+          <span>
+            <strong class="d-block" data-pan="song"><span>{{ song.title }}</span></strong>{{ song.artist }}
+            {% if song.proposed_by_id == member.pk %}<small class="d-block fw-bold">Your proposal</small>{% endif %}
+          </span>
+        </label>
+      {% endfor %}
+      </div>
+      {% if member.is_captain %}<button class="btn button-black btn-lg mb-3">Submit team pick</button>{% endif %}
+    </form>
+    {% if not in_picker and not own_song %}<a class="btn button-white" href="{{ picker }}">Find a song</a>{% endif %}
+  {% endif %}
+{% endif %}

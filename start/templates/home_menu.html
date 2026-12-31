@@ -1,0 +1,88 @@
+{% load static %}
+    <form action="/index" method="post">
+    {% csrf_token %}	
+        <div class="text-center main form-width" id="main" data-home-menu> 
+            <h1 style="color:rgb(255, 255, 255); text-shadow: 0px 0px 15px rgb(255, 192, 115),4px 4px 15px rgb(255, 204, 133),4px 4px rgb(100, 58, 0); font-size:50px; font-family: 'Righteous', cursive;">queuesome</h1>
+            <p style="color:gray;">Let's get something going</p>
+            <div class="row">
+                <input type="submit" class ="btn btn-lg button-white"  role="button" value="Start Sesh">
+            </div>
+            <div class="row pt-2">
+                <a href ="party/join_party/" class ="btn btn-lg button-black" role="button">Join Sesh</a>
+            </div>
+            <div class = "row">
+                <div class ="col-2"></div>
+                <div class=" col-8 pt-5 text-center">
+                    <a class="small"  style="color:black;" href ="https://www.tiktok.com/@queuesome?lang=en" target="_blank"><em class="fa-brands fa-tiktok" data-bs-icon="simple-icons:tiktok"></em></a>
+                    <a class = "ps-2" style="color:black;" href="https://www.instagram.com/queuesome_" target="_blank"><em class="fa fa-instagram" style="font-size:24px"></em></a>
+                    <a class = "ps-2 pe-2" style="color:black;" href ="/spot" target="_blank"><em class="fa-solid fa-mosquito" style="font-size:24px"></em></a>
+                    <a class = "pe-2" style="color:black;" href ="https://github.com/gregorymote/queue_it_up/blob/master/README.md" target="_blank"><em class="fa fa-github" style="font-size:24px"></em></a>
+                    <a class="small" href ="/blog/" target="_blank" style="color:black;"><em class="fa-solid fa-book" data-bs-icon="uil:book-reader"></em></a>
+                </div>
+                <div class = "col-2 pt-3">
+                    <a style="color:black;" data-bs-toggle="modal" data-bs-target="#myModal"><em class="fa fa-info-circle" style="font-size:20px"></em></a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+    <!-- Modal -->
+<div class="modal fade" id="myModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="myModalLabel">What is this? </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="info" class="carousel slide" data-bs-ride="carousel">
+                    <div class="carousel-indicators">
+                        <button type="button" data-bs-target="#info" data-bs-slide-to="0" class="active" style="filter: invert(100%);"></button>
+                        <button type="button" data-bs-target="#info" data-bs-slide-to="1" style="filter: invert(100%);"></button>
+                        <button type="button" data-bs-target="#info" data-bs-slide-to="2" style="filter: invert(100%);"></button>
+                    </div>
+                    <div class="carousel-inner">
+                        <div class="carousel-item active">
+                            <div class="carousel-caption" style="position:relative; left:auto; right:auto;">
+                                <h6 style="color:black;">queue some songs together based on whatever the vibe is...</h6>
+                            </div>
+                            <img class="d-block w-100" src="{% static 'images/headphones.jpg' %}" alt="Music vector created by pch.vector - www.freepik.com">
+                            <div class="text-center carousel-caption d-none d-md-block" style="position:relative; left:auto; right:auto;">
+                                <a class="text-secondary" href='https://www.freepik.com/vectors/music' style="font-size:14px;"><small>Music vector created by pch.vector - www.freepik.com</small></a>
+                            </div>
+                        </div>
+                        <div class="carousel-item">
+                            <div class="carousel-caption" style="position:relative; left:auto; right:auto;">
+                                <h6 style="color:black;">...take turns choosing vibes and picking songs that fit...</h6>
+                            </div>
+                            <img class="d-block w-100" src="{% static 'images/people_phones.jpg' %}" alt="People vector created by pikisuperstar - www.freepik.com">
+                            <div class="text-center text-center carousel-caption d-none d-md-block" style="position:relative; left:auto; right:auto;">
+                                <a class="text-secondary" href="https://www.freepik.com/vectors/people" style="font-size:14px;"><small>People vector created by pikisuperstar - www.freepik.com</small></a>
+                            </div>
+                        </div>
+                            <div class="carousel-item">
+                                <div class="carousel-caption" style="position:relative; left:auto; right:auto;">
+                                    <h6 style="color:black;">...Log in to Spotify to get something started or join another sesh</h6>
+                                </div>
+                                <img class="d-block w-100" src="{% static 'images/dancing.jpg' %}" alt="Music vector created by pch.vector - www.freepik.com">
+                                <div class="text-center text-center carousel-caption d-none d-md-block" style="position:relative; left:auto; right:auto;">
+                                    <a class="text-secondary" href='https://www.freepik.com/vectors/music' style="font-size:14px;"><small>Music vector created by pch.vector - www.freepik.com</small></a>
+                                </div>
+                        </div>
+                    </div>
+                    <a class="carousel-control-prev" style="filter: invert(100%);" href="#info" role="button" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="sr-only">Previous</span>
+                    </a>
+                    <a class="carousel-control-next" style="filter: invert(100%);" href="#info" role="button" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="sr-only">Next</span>
+                    </a>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a type="button" href="tutorial" class="btn btn-lg button-white">Learn More</a>
+            </div>
+        </div>
+    </div>
+</div>

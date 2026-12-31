@@ -1,0 +1,19 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Find a song · queuesome live</title>{% endblock %}
+{% block page_content %}
+{% load static %}
+<script defer src="{% static 'js/live-pages.js' %}"></script>
+<main class="participant container form-width">
+  <a class="text-dark" href="{% url 'live:lobby' turn.event_id %}">Back to team</a>
+
+  {% if turn.deadline %}
+    <p class="badge rounded-pill bg-dark float-end px-3 py-2" data-picker-deadline="{{ turn.deadline|date:'U.u' }}" data-now="{{ now|date:'U.u' }}" data-lobby="{% url 'live:lobby' turn.event_id %}"></p>
+    <script defer src="{% static 'js/live-picker.js' %}"></script>
+  {% endif %}
+  <h1 class="h5 text-center mt-3 text-break clearfix" data-pan="vibe"><span>{{ turn.category }}</span></h1>
+  <p class="text-muted text-center" data-search-help>{% if remote %}Search Spotify.{% else %}Search the sample catalog.{% endif %} Propose one song.</p>
+  <p role="status" data-picker-message></p>
+  {% include "song_search.html" %}
+  <div data-picker-team hidden>{% include "live/team_songs.html" with in_picker=True %}</div>
+</main>
+{% endblock %}

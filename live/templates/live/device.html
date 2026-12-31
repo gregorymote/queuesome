@@ -1,0 +1,26 @@
+{% load static %}
+{% if event.sample %}
+  <p class="host-sample">Local rehearsal · Sample music plays on this tab.</p>
+{% else %}
+  <section class="card p-3 mb-3 text-start border-start border-4 border-top-0 border-bottom-0 border-end-0 border-secondary" data-device-card data-speaker="{{ event.device_name }}"
+           {% if event.token_info %}data-check="{% url 'live:device' event.pk %}"{% endif %}>
+    <div class="d-flex align-items-center gap-3" role="status" aria-atomic="true">
+      <span class="device-set fab fa-spotify" data-icon aria-hidden="true"></span>
+      <div class="text-break">
+        <strong data-title>{% if event.token_info %}Checking Spotify…{% else %}Spotify playback{% endif %}</strong>
+        <small class="d-block text-muted" data-detail>
+          {% if event.token_info %}
+            Open Spotify and play a song on {{ event.device_name|default:"your preferred device" }}.
+          {% else %}
+            Use the account that will play music for the party.
+          {% endif %}
+        </small>
+      </div>
+    </div>
+    <form class="mt-2" method="post" action="{% url 'live:connect' event.pk %}" {% if event.token_info %}hidden{% endif %}>
+      {% csrf_token %}
+      <button class="btn button-black">Connect Spotify</button>
+    </form>
+  </section>
+  <script defer src="{% static 'js/live-device.js' %}"></script>
+{% endif %}

@@ -13,5 +13,6 @@ pillow==13.0.0
 psycopg[binary]==3.3.5
 requests==2.34.2
 scikit-learn==1.7.2
+segno==1.6.6
 spotipy==2.26.0
 whitenoise==6.12.0

@@ -1,0 +1,53 @@
+{% if choices %}
+  {% url 'live:vibe' member.event_id turn.pk as submit %}
+  <section data-vibes>
+    {% if proposals %}
+      <div data-team-vibes>
+        <h2 class="h5">Team nominations</h2>
+        <form method="post" action="{{ submit }}" data-choice="lock">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="lock">
+          <div data-pages>
+            {% for choice in proposals %}
+              <label class="pick-card">
+                {% if member.is_captain %}<input type="radio" name="category" value="{{ choice.pk }}" required>{% endif %}
+                {{ choice.display }}
+              </label>
+            {% endfor %}
+          </div>
+          {% if member.is_captain %}<button class="btn button-black btn-lg">Submit team vibe</button>{% endif %}
+        </form>
+        {% if not nomination %}<button class="btn button-white mt-2" data-switch-vibes>Add my own nomination</button>{% endif %}
+      </div>
+    {% endif %}
+    {% if nomination %}
+      <p class="mt-2">Your nomination · <strong>{{ nomination.category.display }}</strong></p>
+      {% if not member.is_captain %}<p>Waiting for your captain to choose.</p>{% endif %}
+    {% else %}
+      <div data-my-vibes>
+        <h2 class="h5 text-center">Curate the Vibe</h2>
+        <p class="text-muted mb-2">Your team is up. Suggest one vibe.</p>
+        <form method="post" action="{{ submit }}" data-choice="propose">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="propose">
+          <div class="categories live-vibes" data-pages>
+            {% for choice in choices %}
+              <label class="card1 text-center">
+                <input class="visually-hidden" type="radio" name="category" value="{{ choice.pk }}" required>
+                <span class="card1__title h5">{{ choice.display }}</span>
+                {% if choice.description %}<small>{{ choice.description }}</small>{% endif %}
+              </label>
+            {% endfor %}
+          </div>
+          <button type="button" class="btn button-white mb-2" data-change-vibe>Change vibe</button>
+          <button class="btn button-black">Nominate vibe</button>
+        </form>
+        {% if proposals %}<button class="btn button-white mt-2" data-switch-vibes>Team nominations</button>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% elif turn %}
+  {% include "live/status.html" %}
+{% else %}
+  <p>Waiting for the host to start.</p>
+{% endif %}

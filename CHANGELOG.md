@@ -5,6 +5,58 @@ Semantic Versioning once releases resume.
 
 ## Unreleased
 
+### Added
+
+- Redraw the home page opening so tape runs smoothly off both reels into the
+  artwork and the menu appears without a page reload. Tap or press a key to skip.
+  Reduced-motion settings go straight to the menu.
+- Keep Live music going between rounds. Picking deadlines follow the music left,
+  the last song plays out, then the host's Spotify playlist fills any gap.
+- Set the song length, first-round timers and gap playlist when creating a Live
+  party. Reveal a Live Twosome partway through its song.
+- Let the Live host page take over if the background worker stops, and avoid
+  restarting a song when Spotify's response is lost.
+
+- Choose the number of Live rounds, rotate category selection fairly and queue
+  several rounds ahead. Add an opt-in staging worker for independent playback.
+- Let teams choose the next Live vibe and songs during playback. Use traditional
+  category cards, page phone standings, pan long titles and center the Spotify
+  icon below the TV cover.
+- Manage Live team codes with private host labels and member counts. Remove
+  unused codes or close and reopen joining without losing team history.
+- Share team-specific lobby QR invites, pick a team emoji and allow one
+  category and song nomination per member per round. Captains confirm picks
+  separately. Show artwork in results and let listeners undo a Like while
+  its voting window is open. Automatically hand off to the next team without
+  pausing Spotify between rounds.
+- Show a QR code from team management. Page through vibe cards and song
+  results on phones, preview a proposal and switch between picks and totals.
+
+- Add name-only Live setup, a session-owned host page and a read-only TV
+  display at `/live/`. Enable with `QUEUESOME_LIVE_ENABLED=true`.
+  The feature defaults to off. Migrations create Live-only tables.
+- Hosts can issue event team codes. Guests join at `/live/join/`, name their
+  team on first use and see an updating roster with the captain identified.
+- Show Team Name only when a code needs a name. Returning hosts can
+  reopen their dashboards from Live in the same session.
+
+- Starting Live draws a team to curate the first vibe from the traditional
+  category library. Teammates propose privately and the captain chooses.
+  The host, participant and TV screens update automatically.
+
+- Live teams can search as they type and propose picks privately. Captains
+  submit a pick from the same screen. Allow five minutes for the vibe and
+  ten for songs, starting playback as soon as every team submits. The TV shows joined teams and anonymous progress.
+
+- Run two timed rounds with automatic playback, Likes, duplicate picks,
+  round results and cumulative fan totals. A Live host card checks the active Spotify
+  device automatically. Local development also supports a synthesized rehearsal catalog.
+
+- Add a fullscreen audience display with animated Queuesome reels, team
+  rosters, timers, playback progress, rotating picks and fan standings.
+  Show a large join QR in the lobby and a smaller one throughout the party
+  on non-loopback hosts.
+
 ### Security
 
 - Update Django, Pillow, certifi, and urllib3 to address published advisories.

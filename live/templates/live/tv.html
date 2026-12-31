@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ party_name }} · queuesome live</title>
+  <link rel="icon" href="{% static 'images/reel.ico' %}">
+  <link rel="stylesheet" href="{% static 'css/live-titles.css' %}">
+  <script defer src="{% static 'js/live-titles.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/live-tv.css' %}">
+  <script defer src="{% static 'js/live-tv.js' %}"></script>
+  <script defer src="{% static 'js/live-state.js' %}"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <clipPath id="deck-outline" clipPathUnits="objectBoundingBox">
+        <ellipse cx=".244" cy=".36" rx=".233" ry=".35"/>
+        <ellipse cx=".756" cy=".36" rx=".233" ry=".35"/>
+        <path d="M.244 .02H.756V.7H.82V.87Q.82 .97 .74 .97H.26Q.18 .97 .18 .87V.65H.244Z"/>
+      </clipPath>
+    </defs>
+  </svg>
+  <header>
+    <div class="brand">queuesome <span class="badge">LIVE</span></div>
+    <h1>{{ party_name }}</h1>
+    <button data-fullscreen aria-label="Enter fullscreen" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
+    </button>
+  </header>
+  <main data-live-state>{% include "live/tv_state.html" %}</main>
+  <div data-notice role="status"></div>
+</body>
+</html>

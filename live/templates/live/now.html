@@ -1,0 +1,40 @@
+{% load static %}
+{% if playing %}
+  <section class="text-center live-track" data-playing="{{ playing.pk }}" data-track="{{ playing.track_id }}"
+           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.shown_end|date:'U.u' }}">
+    {% if playing.art %}
+      <a class="d-block" href="https://open.spotify.com/track/{{ playing.track_id|cut:'spotify:track:' }}" target="_blank" rel="noreferrer">
+        <img class="clear artwork-square rounded-3" src="{% if playing.revealed %}{% static 'images/twosome.png' %}{% else %}{{ playing.art }}{% endif %}" alt="{% if playing.revealed %}Queuesome Twosome{% else %}Spotify album cover{% endif %}">
+        <img class="d-block mx-auto mt-2" src="{% static 'images/Spotify_Icon_RGB_Green.png' %}" width="21" height="21" alt="Spotify">
+      </a>
+    {% else %}
+      <img class="artwork-square" src="{% if playing.revealed %}{% static 'images/twosome.png' %}{% else %}{% static 'images/reel2_black.png' %}{% endif %}" alt="">
+    {% endif %}
+    <h2 class="h5 mt-3 mb-1" data-pan="song"><span>{{ playing.title }}</span></h2>
+    <p class="h6 song-color">{{ playing.artist }}</p>
+    {% if playing.revealed %}<p>Queuesome Twosome</p>{% endif %}
+    <progress aria-label="Playback" max="1" value="0"></progress>
+    <div class="play-bar form-width d-flex align-items-center justify-content-between gap-3 px-3 py-2 {% if member %}fixed-bottom{% endif %}">
+      <div class="text-start">
+        <h3 class="h5 mb-1" data-pan="vibe"><span>{{ turn.category }}</span></h3>
+        <span class="song-color">{{ turn.chooser.emoji }} {{ turn.chooser.name }}</span>
+      </div>
+      {% if member %}
+        {% if can_like %}
+          <form method="post" data-like action="{% url 'live:like' member.event_id playing.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="liked" value="{% if liked %}0{% else %}1{% endif %}">
+            <button class="btn like song-color" aria-pressed="{% if liked %}true{% else %}false{% endif %}">
+              <em aria-hidden="true" class="{% if liked %}fa-solid{% else %}fa-regular{% endif %} fa-thumbs-up">
+                <svg class="thumb-fallback" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                  <path d="M3 10h4v11H3zM7 11l4-5 1-4c3 0 4 2 3 6h5c1.5 0 2.3 1.3 2 3l-2.2 8a3 3 0 0 1-3 2H11l-4-1z"/>
+                </svg>
+              </em>
+              <span class="d-block fs-6">{% if liked %}Liked{% else %}Like{% endif %}</span>
+            </button>
+          </form>
+        {% else %}<small>Your team's pick</small>{% endif %}
+      {% endif %}
+    </div>
+  </section>
+{% else %}<p>Finishing the round…</p>{% endif %}

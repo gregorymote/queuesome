@@ -1,0 +1,26 @@
+  <div class="team-heading d-flex align-items-center mb-2 gap-2">
+    {% if not ended %}
+      <button type="button" class="btn button-white w-auto fs-4" data-emoji aria-label="Change team emoji">{{ member.team.emoji }}</button>
+    {% endif %}
+    <h1 class="h5 mb-0">{{ member.team.name }}</h1>
+    {% if turn and not ended and not member.team.closed %}
+      <button type="button" class="btn button-black w-auto ms-auto flex-shrink-0" data-invite><span class="fa fa-qrcode" aria-hidden="true"></span> Invite<span class="d-none d-sm-inline"> <span data-invite-code></span></span></button>
+    {% endif %}
+  </div>
+  {% include "live/screen.html" %}
+  {% if reveals and not ended and turn.phase != 'results' %}
+    <details class="previous-round mt-2">
+      <summary><span>Previous round · Picks and Likes</span><span>‹ Back to round</span></summary>
+      <section>{% include 'live/results.html' %}</section>
+    </details>
+  {% endif %}
+  {% if not turn %}
+  <div class="lobby-content" aria-live="polite" data-roster data-pages>
+    {% include "live/roster.html" %}
+  </div>
+  {% if not ended and not member.team.closed %}
+    <button type="button" class="btn button-white btn-lg mt-3" data-invite>
+      Invite teammates · <strong data-invite-code></strong>
+    </button>
+  {% endif %}
+  {% endif %}

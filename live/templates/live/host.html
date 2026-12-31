@@ -1,0 +1,44 @@
+{% extends "live/base.html" %}
+{% block meta %}<title>Host · queuesome live</title>{% endblock %}
+{% block page_content %}
+<main class="container form-width" data-host-dashboard>
+  <small>Host view · {{ event.round_count }} round{{ event.round_count|pluralize }}</small>
+  <h1 class="h3 text-break">{{ event.name }}</h1>
+  {% if not event.ended %}{% include "live/device.html" %}{% endif %}
+  <p data-notice role="status" class="text-danger"></p>
+  <section data-control="{% url 'live:control' event.pk %}" {% if event.ended %}hidden{% endif %}>
+    <dialog id="manage-code" class="team-dialog" aria-labelledby="code-title">
+      <form method="post" data-team-action>
+        {% csrf_token %}
+        <h2 id="code-title" class="h4">Add team</h2>
+        <button type="button" data-host-invite class="btn button-white mb-3" aria-controls="invite-team" aria-haspopup="dialog" hidden>Show team QR code</button>
+        <label for="code-label">Host label (optional)</label>
+        <input id="code-label" class="form-control my-2" name="label" maxlength="40" placeholder="Table 1" autofocus>
+        <p class="text-muted">Only you see this label. The team picks its own name.</p>
+        <div class="d-flex gap-2">
+          <button class="btn button-black" name="action" value="label">Save</button>
+          <button type="button" class="btn button-white w-auto" data-dismiss>Cancel</button>
+        </div>
+        <button class="btn btn-outline-danger mt-3" name="action" data-access></button>
+        <p class="mt-2 mb-0" data-help></p>
+        <p role="alert" class="text-danger mb-0"></p>
+      </form>
+    </dialog>
+    <dialog id="invite-team" class="team-dialog text-center" aria-labelledby="invite-title">
+      <div data-invite-content></div>
+      <button type="button" class="btn button-white mt-2" data-dismiss>Done</button>
+    </dialog>
+  </section>
+  <div data-live-state>
+    {% include "live/host_state.html" %}
+  </div>
+  {% load static %}
+  <script src="{% static 'js/live-pages.js' %}" defer></script>
+  {% if event.sample %}
+    <button hidden data-resume class="btn button-black">Resume audio</button>
+    <script src="{% static 'js/live-audio.js' %}" defer></script>
+  {% endif %}
+  <script src="{% static 'js/live-state.js' %}" defer></script>
+  <script src="{% static 'js/live-teams.js' %}" defer></script>
+</main>
+{% endblock %}

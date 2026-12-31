@@ -282,7 +282,7 @@ class PartyJoiningTests(TestCase):
 
 class PartyNamingTests(TestCase):
     @patch('party.views.get_active_device', return_value={'id': 'device'})
-    @patch('party.views.get_code', side_effect=['BCDF', 'GHJK'])
+    @patch('utils.join_codes.get_code', side_effect=['BCDF', 'GHJK'])
     def test_join_code_collision_is_retried(self, get_code, get_active_device):
         Party.objects.create(name='Existing', joinCode='BCDF')
         party = Party.objects.create(name='Pending')
@@ -306,7 +306,7 @@ class PartyNamingTests(TestCase):
         self.assertEqual(get_code.call_count, 2)
 
     @patch('party.views.get_active_device', return_value={'id': 'device'})
-    @patch('party.views.get_code', return_value='BCDF')
+    @patch('utils.join_codes.get_code', return_value='BCDF')
     def test_join_code_retries_are_bounded(self, get_code, get_active_device):
         Party.objects.create(name='Existing', joinCode='BCDF')
         party = Party.objects.create(name='Pending')
