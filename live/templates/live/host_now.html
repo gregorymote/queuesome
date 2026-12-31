@@ -1,7 +1,7 @@
 {% load static %}
 {% if playing %}
   <section class="host-track card p-2 mb-2 text-start" data-playing="{{ playing.pk }}" data-track="{{ playing.track_id }}"
-           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.ends_at|date:'U.u' }}">
+           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.shown_end|date:'U.u' }}">
     <div class="d-flex justify-content-between host-caption mb-2">
       <strong>Now playing</strong>
       <span>Track {{ playing.position|add:1 }} of {{ track_count }}</span>
@@ -17,7 +17,7 @@
         <strong data-pan="vibe"><span>{{ turn.category }}</span></strong>
       </div>
     </div>
-    {% if playing.twosome %}<small>Queuesome Twosome</small>{% endif %}
+    {% if playing.revealed %}<small>Queuesome Twosome</small>{% endif %}
     <div class="d-flex align-items-center gap-2 mt-1">
       <progress class="flex-grow-1" aria-label="Playback" max="1" value="0"></progress>
       <small data-track-time></small>

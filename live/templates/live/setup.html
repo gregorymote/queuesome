@@ -18,6 +18,7 @@
         {{ field.label_tag }}
         {{ field.errors }}
         <div class="d-grid">{{ field }}</div>
+        {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
       </div>
     {% endfor %}
     {% if spotify_ready %}

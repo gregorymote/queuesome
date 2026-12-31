@@ -62,15 +62,33 @@ def active_device(player, expected=None):
 
 def play(event, uri):
     player = client(event)
+    # A response can be lost after Spotify accepts a command. Don't restart the song.
+    state = player.current_playback() or {}
+    # The host's playlist can reach the same song by chance, which is not our command.
+    if (sounding(event, state, uri) and not state.get('context')
+            and (state.get('progress_ms') or 0) < event.song_seconds * 1000):
+        return
     active_device(player, event.device_id)
     player.start_playback(device_id=event.device_id, uris=[uri])
 
 
+def play_playlist(event):
+    player = client(event)
+    if sounding(event, player.current_playback() or {}, event.playlist_uri):
+        return
+    active_device(player, event.device_id)
+    player.start_playback(device_id=event.device_id, context_uri=event.playlist_uri)
+
+
+def sounding(event, state, uri):
+    """Whether this track or playlist is audible on the party's device."""
+    return ((state.get('device') or {}).get('id') == event.device_id and state.get('is_playing')
+            and uri in ((state.get('item') or {}).get('uri'), (state.get('context') or {}).get('uri')))
+
+
 def stop(event, uri):
     player = client(event)
-    state = player.current_playback() or {}
-    if ((state.get('device') or {}).get('id') == event.device_id
-            and (state.get('item') or {}).get('uri') == uri and state.get('is_playing')):
+    if sounding(event, player.current_playback() or {}, uri):
         player.pause_playback(device_id=event.device_id)
 
 
@@ -140,7 +158,7 @@ def device(request, event_id):
     })
 
 
-def playback_failure(error):
+def playback_failure(error, playlist=False):
     message = 'Check your active Spotify device. Playback will retry automatically.'
     delay = 10
     if isinstance(error, SpotifyException):
@@ -153,4 +171,6 @@ def playback_failure(error):
             retry = str(error.headers.get('Retry-After', ''))
             delay = max(30, int(retry)) if retry.isdecimal() else 30
             message = 'Spotify is busy. We’ll retry automatically.'
+    if playlist and isinstance(error, SpotifyException) and error.http_status in (400, 404):
+        message, delay = 'Spotify couldn’t open your playlist. Check that it’s public.', 60
     return message, delay

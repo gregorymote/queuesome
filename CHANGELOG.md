@@ -7,6 +7,13 @@ Semantic Versioning once releases resume.
 
 ### Added
 
+- Keep Live music going between rounds. Picking deadlines follow the music left,
+  the last song plays out, then the host's Spotify playlist fills any gap.
+- Set the song length, first-round timers and gap playlist when creating a Live
+  party. Reveal a Live Twosome partway through its song.
+- Let the Live host page take over if the background worker stops, and avoid
+  restarting a song when Spotify's response is lost.
+
 - Choose the number of Live rounds, rotate category selection fairly and queue
   several rounds ahead. Add an opt-in staging worker for independent playback.
 - Let teams choose the next Live vibe and songs during playback. Use traditional

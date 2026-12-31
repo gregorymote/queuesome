@@ -1,6 +1,5 @@
 """Bounded transitions shared by the worker and host. All deadlines use server time."""
 import random
-from collections import Counter
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied
@@ -8,11 +7,11 @@ from django.db import transaction
 from django.db.models import Count, F
 from django.utils import timezone
 
-from utils.util_party import playback_seconds
 from utils.util_user import pick_points
 
 from . import spotify
 from .models import Play
+from .timing import FINAL_WINDOW, music_end, queue_plan
 from .vibes import current_round, lock_category, offered, selection_round, start_round
 
 
@@ -30,20 +29,16 @@ def close_picks(turn):
 
 
 def prepare_queue(turn, now):
-    picks = list(turn.songs.filter(selected=True))
-    counts = Counter(song.track_id for song in picks)
-    unique = list({song.track_id: song for song in picks}.values())
-    random.shuffle(unique)
+    plan = queue_plan(turn)
+    random.shuffle(plan)
     start = now
-    for index, song in enumerate(unique):
-        count = counts[song.track_id]
-        seconds = 15 if turn.event.sample else 60
-        duration = playback_seconds(song.duration_ms or None, seconds, count > 1,
-                                    budget=seconds * count)
-        end = start + timedelta(seconds=duration)
+    for index, (song, count, seconds) in enumerate(plan):
+        end = start + timedelta(seconds=seconds)
+        reveal = start + timedelta(seconds=turn.event.song_seconds) if count > 1 else None
         turn.plays.create(position=index, track_id=song.track_id, title=song.title,
                           artist=song.artist, art=song.art, starts_at=start,
-                          ends_at=end, twosome=count > 1)
+                          ends_at=end, twosome=count > 1, reveal_at=reveal,
+                          duration_ms=song.duration_ms)
         start = end
     turn.phase = 'playing'
     turn.deadline = start
@@ -65,13 +60,18 @@ def advance(event, turn, action):
         if not event.sample:
             # The last track can still be audible during selection or results.
             last = Play.objects.filter(round__event=event, commanded=True).order_by('-starts_at').first()
-            if last:
+            if event.playlist_playing:
+                spotify.stop(event, event.playlist_uri)
+            elif last:
                 spotify.stop(event, last.track_id)
         event.ended = True
         event.token_info = None
         event.next_tick_at = None
+        event.gap_music_at = None
+        event.playlist_playing = False
         event.playback_error = ''
-        event.save(update_fields=['ended', 'token_info', 'next_tick_at', 'playback_error'])
+        event.save(update_fields=['ended', 'token_info', 'next_tick_at', 'playback_error',
+                                  'gap_music_at', 'playlist_playing'])
         return
     # The newest round accepts picks independently of the oldest queued music.
     latest = selection_round(event)
@@ -86,9 +86,11 @@ def advance(event, turn, action):
             first = pending.order_by('position').first()
             if first and first.starts_at < now:
                 delay = now - first.starts_at
-                pending.update(starts_at=F('starts_at') + delay, ends_at=F('ends_at') + delay)
+                pending.update(starts_at=F('starts_at') + delay, ends_at=F('ends_at') + delay,
+                               reveal_at=F('reveal_at') + delay)
                 turn.deadline += delay
                 turn.save(update_fields=['deadline'])
+                follow_music(latest, now, delay)
         if now < turn.deadline:
             if not event.sample:
                 sync_device(event, turn, now)
@@ -99,6 +101,10 @@ def advance(event, turn, action):
         if turn == latest:
             start_round(event, previous=turn)
         turn = current_round(event)
+        if turn.phase in ('vibe', 'songs') and turn == latest:
+            # The music caught up with an open selection.
+            turn.deadline = min(turn.deadline or now + FINAL_WINDOW, now + FINAL_WINDOW)
+            turn.save(update_fields=['deadline'])
 
     if turn.phase == 'ready' and action in ('tick', 'play'):
         # A failed first command must roll back the playback clock, but keep
@@ -110,6 +116,16 @@ def advance(event, turn, action):
                     sync_device(event, turn, now)
         except spotify.ERRORS as error:
             return error
+        follow_music(selection_round(event), now)
+    elif turn.phase not in ('ready', 'playing'):
+        fill_gap(event, now)
+
+
+def follow_music(turn, now, delay=timedelta(0)):
+    """Keep picking open when the music it was timed against starts late."""
+    if turn.paced and turn.phase in ('vibe', 'songs') and turn.deadline:
+        turn.deadline = music_end(turn.event, now) if turn.phase == 'songs' else turn.deadline + delay
+        turn.save(update_fields=['deadline'])
 
 
 def advance_selection(turn, now):
@@ -131,6 +147,38 @@ def sync_device(event, turn, now):
         spotify.play(event, current.track_id)
         current.commanded = True
         current.save(update_fields=['commanded'])
+        # Spotify keeps playing the song past its slot unless something replaces it.
+        event.gap_music_at = max(current.ends_at, now + timedelta(milliseconds=current.duration_ms or 0))
+        event.playlist_playing = False
+        event.playback_error = ''
+        event.save(update_fields=['gap_music_at', 'playlist_playing', 'playback_error'])
+
+
+def fill_gap(event, now):
+    """Hand over to the host's playlist once the last song has really finished."""
+    if event.sample or not event.playlist_uri or not event.gap_music_at or now < event.gap_music_at:
+        return
+    try:
+        spotify.play_playlist(event)
+    except spotify.ERRORS as error:
+        # Rounds must keep moving, so only the playlist waits for its retry.
+        event.playback_error, delay = spotify.playback_failure(error, playlist=True)
+        event.gap_music_at = now + timedelta(seconds=delay)
+    else:
+        event.playback_error = ''
+        event.gap_music_at = None
+        event.playlist_playing = True
+    event.save(update_fields=['gap_music_at', 'playlist_playing', 'playback_error'])
+
+
+def gap_music(event, turn):
+    """What the room hears between rounds: 'playlist', 'last' song or nothing known."""
+    if event.ended or not turn or turn.phase in ('ready', 'playing'):
+        return None
+    if event.playlist_playing:
+        return 'playlist'
+    if event.gap_music_at and not event.playback_error and timezone.now() < event.gap_music_at:
+        return 'last'
 
 
 def can_like(play, member):
@@ -168,7 +216,7 @@ def results(event):
 
 
 def display_state(event, turn, member=None):
-    context = {'turn': turn, 'ended': event.ended}
+    context = {'turn': turn, 'ended': event.ended, 'gap': gap_music(event, turn)}
     if event.ended or (turn and turn.phase == 'results'):
         context.update(results(event))
     elif turn:

@@ -2,7 +2,7 @@
 
 Live uses PostgreSQL to store one due time per party. The dedicated `liveclock` process checks for due parties once per second. It locks one party at a time, skips busy rows, and runs the same transitions as the dashboard. The traditional game queue and its execution setting are independent.
 
-The clock is disabled by default and blocked in production. Newly started parties on an enabled deployment get a schedule. Existing parties stay on dashboard timing. The host still starts and ends the party. The last track may keep playing when the queue empties. A failed Spotify call is retried after a delay. A lost response after Spotify accepted a command can still cause a replay.
+The clock is disabled by default and blocked in production. Newly started parties on an enabled deployment get a schedule. Existing parties stay on dashboard timing. The host still starts and ends the party. When the queue empties, the last track plays to its end, then the host's playlist takes over if one is set. A failed Spotify call is retried after a delay. Before retrying, the clock checks whether the song is already playing. If the clock falls more than 15 seconds behind, an open host page takes over.
 
 ## Staging only
 

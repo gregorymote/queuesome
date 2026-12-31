@@ -1,4 +1,5 @@
 from dataclasses import asdict, replace
+from datetime import timedelta
 
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -11,9 +12,11 @@ from utils.song_search import SampleCatalog, SpotifyCatalog, Track
 from . import spotify
 
 from .models import Event
-from .vibes import SONG_WINDOW, current_round, selection_round, start_round
+from .vibes import current_round, selection_round, start_round
 
 catalog = SampleCatalog()
+# Picking can stay open for as long as several queued rounds take to play.
+RESULT_AGE = timedelta(hours=2)
 
 
 def search_tracks(member, turn, query):
@@ -35,7 +38,7 @@ def resolve_track(member, turn, result):
         return None
     try:
         return Track(**signing.loads(
-            result, max_age=SONG_WINDOW, salt=f'live-track:{member.pk}:{turn.pk}',
+            result, max_age=RESULT_AGE, salt=f'live-track:{member.pk}:{turn.pk}',
         ))
     except signing.BadSignature:
         return None

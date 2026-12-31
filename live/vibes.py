@@ -1,4 +1,3 @@
-from datetime import timedelta
 from django.utils import timezone
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -8,11 +7,7 @@ from utils.util_party import draw_vibe_indices, standard_vibes
 from utils.util_user import draw_leader
 
 from .models import Event
-
-
-# Generous playtest windows. A completed selection advances immediately.
-VIBE_WINDOW = timedelta(minutes=5)
-SONG_WINDOW = timedelta(minutes=10)
+from .timing import song_deadline, vibe_deadline
 
 
 def current_round(event):
@@ -43,11 +38,12 @@ def start_round(event, previous=None):
     ).values_list('pk', flat=True))
     if not pool:
         return
+    deadline, paced = vibe_deadline(event, timezone.now())
     # Older local previews already saved two host-entered categories.
     turn, _ = event.rounds.update_or_create(
         position=previous.position + 1 if previous else 1,
         defaults={'cycle': cycle, 'chooser': chooser, 'category': '', 'phase': 'vibe',
-                  'deadline': timezone.now() + VIBE_WINDOW},
+                  'deadline': deadline, 'paced': paced},
     )
     turn.eligible_teams.set(active)
     turn.choices.set([pool[i] for i in draw_vibe_indices(len(pool))])
@@ -61,7 +57,7 @@ def offered(turn):
 def lock_category(turn, choice):
     turn.category = choice.display
     turn.phase = 'songs'
-    turn.deadline = timezone.now() + SONG_WINDOW
+    turn.deadline = song_deadline(turn, timezone.now())
     turn.save(update_fields=['category', 'phase', 'deadline'])
 
 

@@ -1,18 +1,18 @@
 {% load static %}
 {% if playing %}
   <section class="text-center live-track" data-playing="{{ playing.pk }}" data-track="{{ playing.track_id }}"
-           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.ends_at|date:'U.u' }}">
+           data-start="{{ playing.starts_at|date:'U.u' }}" data-end="{{ playing.shown_end|date:'U.u' }}">
     {% if playing.art %}
       <a class="d-block" href="https://open.spotify.com/track/{{ playing.track_id|cut:'spotify:track:' }}" target="_blank" rel="noreferrer">
-        <img class="clear artwork-square rounded-3" src="{{ playing.art }}" alt="Spotify album cover">
+        <img class="clear artwork-square rounded-3" src="{% if playing.revealed %}{% static 'images/twosome.png' %}{% else %}{{ playing.art }}{% endif %}" alt="{% if playing.revealed %}Queuesome Twosome{% else %}Spotify album cover{% endif %}">
         <img class="d-block mx-auto mt-2" src="{% static 'images/Spotify_Icon_RGB_Green.png' %}" width="21" height="21" alt="Spotify">
       </a>
     {% else %}
-      <img class="artwork-square" src="{% static 'images/reel2_black.png' %}" alt="">
+      <img class="artwork-square" src="{% if playing.revealed %}{% static 'images/twosome.png' %}{% else %}{% static 'images/reel2_black.png' %}{% endif %}" alt="">
     {% endif %}
     <h2 class="h5 mt-3 mb-1" data-pan="song"><span>{{ playing.title }}</span></h2>
     <p class="h6 song-color">{{ playing.artist }}</p>
-    {% if playing.twosome %}<p>Queuesome Twosome</p>{% endif %}
+    {% if playing.revealed %}<p>Queuesome Twosome</p>{% endif %}
     <progress aria-label="Playback" max="1" value="0"></progress>
     <div class="play-bar form-width d-flex align-items-center justify-content-between gap-3 px-3 py-2 {% if member %}fixed-bottom{% endif %}">
       <div class="text-start">

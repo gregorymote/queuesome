@@ -206,3 +206,4 @@ footer { border-top: var(--line); padding-top: 1.8vh; font-size: 3.25vh; font-we
 }
 .pick .result-art { display: block; width: 7vh; height: 7vh; border-radius: 8px; object-fit: contain; flex: none; }
 .pick > div { flex: 1; }
+.gap-note { font-size: 2.7vh; }

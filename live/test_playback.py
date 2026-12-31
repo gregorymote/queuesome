@@ -80,7 +80,7 @@ class PlaybackTests(PartyFixture, TestCase):
             self.control('play')
         play = self.turn.plays.get()
         self.assertTrue(play.twosome)
-        self.assertLessEqual((play.ends_at - play.starts_at).total_seconds(), 30)
+        self.assertLessEqual((play.ends_at - play.starts_at).total_seconds(), 120)
         with patch('django.utils.timezone.now', return_value=play.starts_at):
             for guest in (self.rival, self.captain, self.member):
                 self.assertEqual(guest.post(self.lobby + f'like/{play.pk}/').status_code, 403)
@@ -216,7 +216,10 @@ class PlaybackTests(PartyFixture, TestCase):
             self.assertEqual(self.event.rounds.count(), 2)
             following = self.event.rounds.last()
             self.assertNotEqual(following.chooser, self.turn.chooser)
-            self.assertEqual(following.phase, 'vibe')
+            # Vibes close 30% into the music, so a team still choosing gets a random one.
+            self.assertEqual(following.phase, 'songs')
+            following.phase, following.category = 'vibe', ''
+            following.save()
             page = Client().get(self.tv)
             self.assertContains(page, following.chooser.name)
             self.assertContains(page, 'Nominate a vibe on your phone')

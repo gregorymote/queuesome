@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.utils import timezone
 from utils.emoji import team_emoji
 from utils.encrypted_fields import EncryptedTokenField
 
@@ -8,6 +9,13 @@ from utils.encrypted_fields import EncryptedTokenField
 class Event(models.Model):
     round_count = models.PositiveSmallIntegerField(default=2, db_default=2)
     next_tick_at = models.DateTimeField(null=True, db_index=True)
+    song_seconds = models.PositiveSmallIntegerField(default=60, db_default=60)
+    opening_vibe_minutes = models.PositiveSmallIntegerField(default=5, db_default=5)
+    opening_song_minutes = models.PositiveSmallIntegerField(default=10, db_default=10)
+    playlist_uri = models.CharField(max_length=80, blank=True, default='', db_default='')
+    playlist_playing = models.BooleanField(default=False, db_default=False)
+    # When the playlist should take over from the last song, unless a round starts first.
+    gap_music_at = models.DateTimeField(null=True)
     playback_error = models.CharField(max_length=255, blank=True, db_default='')
     sample = models.BooleanField(default=False)
     token_info = EncryptedTokenField(null=True)
@@ -23,6 +31,8 @@ class Event(models.Model):
 class Round(models.Model):
     cycle = models.PositiveSmallIntegerField(default=1, db_default=1)
     deadline = models.DateTimeField(null=True)
+    # Selection opened while earlier rounds still had music to play.
+    paced = models.BooleanField(default=False, db_default=False)
     phase = models.CharField(max_length=16, default="vibe")
     event = models.ForeignKey(Event, related_name='rounds', on_delete=models.CASCADE)
     position = models.PositiveSmallIntegerField()
@@ -110,6 +120,20 @@ class Play(models.Model):
     ends_at = models.DateTimeField()
     twosome = models.BooleanField(default=False)
     likes = models.ManyToManyField(Member, related_name='+')
+    duration_ms = models.PositiveIntegerField(null=True)
+    reveal_at = models.DateTimeField(null=True)
+
+    @property
+    def revealed(self):
+        """A Twosome stays a surprise until its extra time begins."""
+        return self.twosome and (self.reveal_at is None or timezone.now() >= self.reveal_at)
+
+    @property
+    def shown_end(self):
+        # A longer countdown would give the surprise away.
+        if self.twosome and not self.revealed:
+            return min(self.reveal_at, self.ends_at)
+        return self.ends_at
 
     class Meta:
         ordering = ['position']

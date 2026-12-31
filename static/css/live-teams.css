@@ -163,3 +163,4 @@
 [data-host-dashboard]:has([data-host-tabs]) [data-host-actions] { margin-bottom: .5rem !important; }
 [data-host-dashboard] [data-notice]:empty { margin: 0; }
 #host-teams article { padding: .625rem !important; }
+.gap-note { margin: 0 0 .5rem; font-size: .875rem; text-align: center; color: #6c757d; }

@@ -17,6 +17,7 @@ from utils.emoji import TEAM_EMOJIS
 from utils.join_codes import save_with_join_code
 from utils.util_party import standard_vibes
 
+from .clock import tick, worker_active
 from .display import display_context, join_qr
 from .forms import JoinTeamForm, PartyForm, TeamCodeForm
 from .models import Event, Member, Team
@@ -92,7 +93,7 @@ def host(request, event_id):
         'event': event,
         **context,
         'teams': event.teams.annotate(size=Count('members')).order_by('pk'),
-        'worker': settings.LIVE_WORKER_ENABLED and event.next_tick_at is not None,
+        'worker': worker_active(event),
         'has_vibes': not turn and standard_vibes().exists(),
         'tv_url': reverse('live:tv', args=[event.display_id]),
     })
@@ -319,6 +320,8 @@ def control(request, event_id):
             turn = current_round(event)
             if turn and not event.ended and str(turn.pk) == request.POST.get('turn'):
                 if settings.LIVE_WORKER_ENABLED and event.next_tick_at and action != 'end':
+                    if not worker_active(event):
+                        tick(event.pk)
                     return JsonResponse({'ok': True})
                 failure = advance(event, turn, action)
             else:
