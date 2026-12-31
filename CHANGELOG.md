@@ -7,6 +7,9 @@ Semantic Versioning once releases resume.
 
 ### Added
 
+- Redraw the home page opening so tape runs smoothly off both reels into the
+  artwork and the menu appears without a page reload. Tap or press a key to skip.
+  Reduced-motion settings go straight to the menu.
 - Keep Live music going between rounds. Picking deadlines follow the music left,
   the last song plays out, then the host's Spotify playlist fills any gap.
 - Set the song length, first-round timers and gap playlist when creating a Live

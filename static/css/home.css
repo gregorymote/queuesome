@@ -1,0 +1,73 @@
+/* Shared by the home page and its opening animation. */
+.home-tape {
+    position: relative;
+    flex: none;
+    width: 1000px;
+    height: 1000px;
+    /* Keep the deck on screen when a phone is on its side. */
+    margin-top: min(0px, 100vh - 560px);
+}
+.home-tape svg { display: block; }
+
+.home-deck {
+    position: absolute;
+    left: 50%;
+    top: 42.2%;
+    width: 173px;
+    height: 117px;
+    margin: -58px 0 0 -86px;
+    transition: opacity .35s ease-in, transform .45s ease-in;
+}
+/* The tape passes behind the machine. */
+.home-deck::before {
+    content: "";
+    position: absolute;
+    inset: 3px 30px;
+    border-radius: 0 0 16px 16px;
+    background: #fff;
+}
+.home-deck img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-deck .home-reel,
+.home-deck .home-pack {
+    width: 84.5px;
+    height: 84.5px;
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    border-radius: 50%;
+}
+.home-deck .home-reel { will-change: transform; }
+.home-deck .home-reel-right, .home-deck .home-pack-right { left: 88.5px; }
+.home-pack {
+    position: absolute;
+    transform: scale(.84);
+    background: repeating-radial-gradient(circle, rgb(255 255 255 / 45%) 0 1px, transparent 1px 3px),
+                linear-gradient(135deg, #e8aae4, #ffd771);
+    box-shadow: 0 0 0 100px #fff;
+    clip-path: circle(50%);
+}
+.home-pack-right {
+    background: repeating-radial-gradient(circle, rgb(255 255 255 / 45%) 0 1px, transparent 1px 3px),
+                linear-gradient(135deg, #80e9ff, #c296ff);
+}
+
+[data-home-intro] [data-home-menu] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(28px);
+    /* Show the menu even if the animation never loads. */
+    animation: home-menu-fallback 0s 7s forwards;
+}
+@keyframes home-menu-fallback { to { visibility: visible; opacity: 1; transform: none; } }
+.home-ready .home-deck { opacity: 0; transform: scale(.9); pointer-events: none; }
+.home-ready [data-home-menu] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    animation: none;
+    transition: opacity .55s .3s ease-out, transform .7s .3s cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-deck, .home-ready [data-home-menu] { transition: none; }
+}
